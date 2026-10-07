@@ -11,10 +11,11 @@ private:
     Board m_Board;
 
 public:
+    Player();
     void drawCard();
 
-    Deck& getDeck();
-    Board& getBoard();
+    Deck &getDeck();
+    Board &getBoard();
 
     int getLife();
     void takeDamage(int amount);

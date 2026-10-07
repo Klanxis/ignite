@@ -1,17 +1,26 @@
 #pragma once
 
 #include <SFML/Graphics.hpp>
-#include "Player.h"
 #include "UI.h"
+#include "Battle.h"
 
 class Game
 
 {
 private:
+    enum class State
+    {
+        MainMenu,
+        WorldMap,
+        DeckBuilder,
+        Battle
+    };
+
+    State m_State;
+
     sf::RenderWindow m_Window;
 
-    Player m_Player1;
-    Player m_Player2;
+    Battle m_Battle;
 
     UI m_UI;
 

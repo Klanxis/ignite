@@ -1,18 +1,17 @@
 #pragma once
 #include <SFML/Graphics.hpp>
 #include "Card.h"
-
-
-
-
+#include <vector>
 
 class Deck
 {
-public:
-std::vector<Card> m_Cards;
+private:
+    std::vector<Card> m_Cards;
 
-    void addCard(const Card& card);
-    void removeCard(int index);
-    
-    
+public:
+    void addCard(const Card &card);
+    Card removeCard(int index);
+    void draw(sf::RenderWindow &window);
+
+    std::vector<Card> &getCards();
 };

@@ -23,3 +23,11 @@ int Player::getLife()
 {
     return m_Life;
 }
+
+void Player::buildTestDeck(CardDatabase &database)
+{
+    for (int i = 0; i < 30; ++i)
+    {
+        m_Deck.addCard(database.getCard(i % database.getCardCount()));
+    }
+}

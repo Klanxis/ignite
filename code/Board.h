@@ -8,10 +8,11 @@ class Board
 {
 private:
     std::vector<std::unique_ptr<Card>> m_Slots;
+    sf::Font m_Font;
 
 public:
     Board();
     void playCard(Card card);
     void removeCard(int index);
-    void draw(sf::RenderWindow& window);
+    void draw(sf::RenderWindow &window);
 };

@@ -26,7 +26,7 @@ public:
 
     void testDamage();
 
-    bool playCard(const Card &card);
+    bool playCard(int cardIndex);
 private:
     Player m_Player1;
     Player m_Player2;

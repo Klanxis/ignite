@@ -1,6 +1,7 @@
 #pragma once
 #include "Deck.h"
 #include "Board.h"
+#include "CardDatabase.h"
 
 class Player
 {
@@ -12,11 +13,13 @@ private:
 
 public:
     Player();
+    
     void drawCard();
+    void takeDamage(int amount);
+    void buildTestDeck(CardDatabase &database);
 
     Deck &getDeck();
     Board &getBoard();
 
     int getLife();
-    void takeDamage(int amount);
 };

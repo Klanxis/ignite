@@ -80,7 +80,31 @@ bool Battle::spendMana(int amount)
     return true;
 }
 
-bool Battle::playCard(const Card &card)
+bool Battle::playCard(int cardIndex)
+{
+    if (m_Turn == Turn::Player1)
+    {
+        Card &card = m_Player1.getDeck().getCards()[cardIndex];
+
+        if (!spendMana(card.cost))
+            return false;
+
+            Card playedCard = m_Player1.getDeck().removeCard(cardIndex);
+            m_Player1.getBoard().playCard(playedCard);
+            return true;
+    }
+
+    Card &card = m_Player2.getDeck().getCards()[cardIndex];
+
+    if (!spendMana(card.cost))
+        return false;
+
+        Card playedCard = m_Player2.getDeck().removeCard(cardIndex);
+        m_Player2.getBoard().playCard(playedCard);
+        return true;
+}
+
+/*
 {
     if (!spendMana(card.cost))
         return false;
@@ -92,3 +116,4 @@ bool Battle::playCard(const Card &card)
 
     return true;
 }
+    */

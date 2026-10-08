@@ -1,6 +1,6 @@
 #pragma once
 #include <SFML/Graphics.hpp>
-#include <map>
+#include <string>
 
     
 
@@ -15,5 +15,6 @@ public:
 
     sf::Sprite sprite;
 
+    Card(std::string name, int attack, int defense, int cost);
     void draw(sf::RenderWindow& window);
 };

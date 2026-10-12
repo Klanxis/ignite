@@ -34,6 +34,7 @@ void Game::run()
     }
 }
 
+// Process user input events
 void Game::processEvents()
 {
     sf::Event event;
@@ -44,89 +45,95 @@ void Game::processEvents()
             m_Window.close();
 
         if (event.type == sf::Event::KeyPressed)
-        {
-            if (event.key.code == sf::Keyboard::B)
-                m_State = State::Battle;
-            if (event.key.code == sf::Keyboard::Space)
-                m_Battle.endTurn();
-            if (event.key.code == sf::Keyboard::M)
-                if (m_Battle.playCard(m_selectedCard))
-                {
-                    int cardCount = m_Battle.getPlayer1().getDeck().getCards().size();
+            continue;
 
-                    if (cardCount == 0)
-                    {
-                        m_selectedCard = -1;
-                        m_HandPosition = 0;
-                    }
-                    else
-                    {
-                        if (m_selectedCard >= cardCount)
-                            m_selectedCard = cardCount - 1;
-
-                        if (m_HandPosition < cardCount - 5)
-                        m_HandPosition = std::max(0, cardCount - 5);
-
-                        if (m_selectedCard < m_HandPosition)
-                            m_HandPosition = m_selectedCard;
-                    }
-
-                }
-
-            if (event.key.code == sf::Keyboard::Escape)
-                m_Window.close();
-
-            if (event.key.code == sf::Keyboard::Right)
-            {
-                if (m_selectedCard < m_Battle.getPlayer1().getDeck().getCards().size() - 1)
-                {
-                    m_selectedCard++;
-
-                    if (m_selectedCard > m_HandPosition + 2)
-                        m_HandPosition++;
-                }
-            }
-
-            if (event.key.code == sf::Keyboard::Left)
-            {
-                if (m_selectedCard > 0)
-                {
-                    m_selectedCard--;
-
-                    if (m_selectedCard < m_HandPosition + 2 && m_HandPosition > 0)
-                        m_HandPosition--;
-                }
-            }
-            /* seperate controls
-        if (event.key.code == sf::Keyboard::Left)
-        {
-            if (m_HandPosition > 0)
-                m_HandPosition--;
-        }
+        if (event.key.code == sf::Keyboard::Escape)
+            m_Window.close();
+        if (event.key.code == sf::Keyboard::B)
+            m_State = State::Battle;
+        if (event.key.code == sf::Keyboard::Space)
+            m_Battle.endTurn();
+        if (event.key.code == sf::Keyboard::M)
+            playSelectedCard();
         if (event.key.code == sf::Keyboard::Right)
-        {
-            if (m_HandPosition < m_Battle.getPlayer1().getDeck().getCards().size() - 5)
-                m_HandPosition++;
-        }
+            moveSelection(1);
         if (event.key.code == sf::Keyboard::Left)
-        {
-            if (m_selectedCard > 0)
-                m_selectedCard--;
-        }
-        if (event.key.code == sf::Keyboard::Right)
-        {
-            if (m_selectedCard < m_Battle.getPlayer1().getDeck().getCards().size() - 1)
-                m_selectedCard++;
-        }
-                */
-        }
+            moveSelection(-1);
     }
 }
 
+// Play the selected card from the player's hand
+void Game::playSelectedCard()
+{
+    std::vector<Card> &cards =
+        m_Battle.getPlayer1().getDeck().getCards();
+
+    if (m_selectedCard < 0 || m_selectedCard >= cards.size())
+        return;
+
+    if (!m_Battle.playCard(m_selectedCard))
+        return;
+
+    int cardCount = cards.size();
+
+// if there are no cards left in the hand, reset selection and hand position
+    if (cardCount == 0)
+    {
+        m_selectedCard = -1;
+        m_HandPosition = 0;
+        return;
+    }
+
+    if (m_selectedCard >= cardCount)
+        m_selectedCard = cardCount - 1;
+
+    int maxHandPosition = std::max(0, cardCount - 5);
+
+    if (m_HandPosition > maxHandPosition)
+        m_HandPosition = maxHandPosition;
+
+    if (m_selectedCard < m_HandPosition)
+        m_HandPosition = m_selectedCard;
+
+    if (m_selectedCard >= m_HandPosition + 5)
+        m_HandPosition = m_selectedCard - 4;
+}
+// Move the selection left or right in the player's hand
+void Game::moveSelection(int direction)
+{
+    int cardCount =
+        m_Battle.getPlayer1().getDeck().getCards().size();
+
+        // If there are no cards in the hand, do nothing
+    if (cardCount == 0)
+        return;
+
+    if (direction > 0 && m_selectedCard < cardCount - 1)
+        m_selectedCard++;
+
+    if (direction < 0 && m_selectedCard > 0)
+        m_selectedCard--;
+
+    if (cardCount <= 5)
+        return;
+
+    if (m_selectedCard > m_HandPosition + 2)
+        m_HandPosition++;
+
+    if (m_selectedCard < m_HandPosition + 2 && m_HandPosition > 0)
+        m_HandPosition--;
+
+    int maxHandPosition = cardCount - 5;
+
+    if (m_HandPosition > maxHandPosition)
+        m_HandPosition = maxHandPosition;
+}
 void Game::update()
 {
     // Update game logic here
 }
+
+// Render the game state to the window
 void Game::drawHand()
 {
     std::vector<Card> &cards = m_Battle.getPlayer1().getDeck().getCards();

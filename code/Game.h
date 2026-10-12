@@ -34,6 +34,8 @@ float getScale() const;
     UI m_UI;
 
     void processEvents();
+    void playSelectedCard();
+    void moveSelection(int direction);
     void update();
     void render();
     void drawHand();

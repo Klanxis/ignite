@@ -9,6 +9,7 @@ void Board::playCard(Card card)
     m_Slots.push_back(std::unique_ptr<Card>(new Card(card)));
 }
 
+// Draw the cards on the board
 void Board::draw(sf::RenderWindow &window)
 {
 
@@ -23,6 +24,7 @@ void Board::draw(sf::RenderWindow &window)
         cardText.setCharacterSize(14);
         cardText.setFillColor(sf::Color::Black);
 
+        // Set the text to display the card's name, attack, defense, and cost
         cardText.setString(m_Slots[i]->name + "\n" +
                            "Attack: " + std::to_string(m_Slots[i]->attack) + "\n" +
                            "Defense: " + std::to_string(m_Slots[i]->defense) + "\n" +

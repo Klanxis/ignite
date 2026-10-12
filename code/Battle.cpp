@@ -1,5 +1,6 @@
 #include "Battle.h"
 
+
 Battle::Battle()
     : m_Player1Mana(1),
       m_Player2Mana(0),
@@ -12,6 +13,8 @@ Battle::Turn Battle::getTurn()
 {
     return m_Turn;
 }
+
+// End the current turn and switch to the other player
 void Battle::endTurn()
 {
     if (m_Turn == Turn::Player1)
@@ -61,6 +64,7 @@ void Battle::testDamage()
     m_Player2.takeDamage(1);
 }
 
+// Spend mana for the current player. Returns true if successful, false if not enough mana.
 bool Battle::spendMana(int amount)
 {
     if (m_Turn == Turn::Player1)
@@ -80,6 +84,7 @@ bool Battle::spendMana(int amount)
     return true;
 }
 
+// Play a card from the current player's hand. Returns true if successful, false if not enough mana or invalid card index.
 bool Battle::playCard(int cardIndex)
 {
     if (m_Turn == Turn::Player1)

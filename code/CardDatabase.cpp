@@ -2,6 +2,7 @@
 #include <fstream>
 #include <sstream>
 
+// Load cards from a file. Each line in the file should have the format: cost,name,attack,defense
 bool CardDatabase::loadFromFile(const std::string &filename)
 {
     std::ifstream file(filename);

@@ -3,7 +3,7 @@
 void UI::draw(sf::RenderWindow &window, int player1Life, int player2Life, int mana, bool player1Turn)
 {
     sf::Font font;
-    font.loadFromFile("graphics/cards/fonts/NewYork.ttf");
+    font.loadFromFile("fonts/NewYork.ttf");
 
     sf::Text player1Text;
     player1Text.setFont(font);

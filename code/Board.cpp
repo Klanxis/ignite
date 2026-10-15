@@ -2,7 +2,7 @@
 
 Board::Board()
 {
-    m_Font.loadFromFile("graphics/cards/fonts/NewYork.ttf");
+    m_Font.loadFromFile("fonts/NewYork.ttf");
 }
 void Board::playCard(Card card)
 {

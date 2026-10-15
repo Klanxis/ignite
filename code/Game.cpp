@@ -14,7 +14,7 @@ Game::Game()
     m_Window.setFramerateLimit(60);
     m_CardDatabase.loadFromFile("data/cards.txt");
     m_Battle.getPlayer1().buildTestDeck(m_CardDatabase);
-    m_CardFont.loadFromFile("graphics/cards/fonts/NewYork.ttf");
+    m_CardFont.loadFromFile("fonts/NewYork.ttf");
 }
 
 float Game::getScale() const

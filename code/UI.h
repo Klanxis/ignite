@@ -4,11 +4,18 @@
 class UI
 {
 public:
-    void draw(sf::RenderWindow& window, int player1Life, int player2Life, int mana, bool player1Turn);
+    UI();
 
-    private:
+    void draw(
+        sf::RenderWindow& window,
+        int player1Life,
+        int player2Life,
+        int player1Mana,
+        int player2Mana,
+        bool player1Turn,
+        float scale
+    );
+
+private:
     sf::Font m_Font;
-    sf::Text m_Player1LifeText;
-    sf::Text m_Player2LifeText;
-    sf::Text m_ManaText;
 };

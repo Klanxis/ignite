@@ -1,4 +1,5 @@
 #pragma once
+
 #include <SFML/Graphics.hpp>
 #include "Card.h"
 #include <vector>
@@ -12,7 +13,13 @@ private:
 
 public:
     Board();
+
     void playCard(Card card);
     void removeCard(int index);
-    void draw(sf::RenderWindow &window);
+
+    void draw(
+        sf::RenderWindow& window,
+        float scale,
+        float y
+    );
 };

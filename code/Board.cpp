@@ -11,11 +11,18 @@ void Board::playCard(Card card)
     m_Slots.push_back(std::unique_ptr<Card>(new Card(card)));
 }
 
+//Get function to return the number of cards on the board
+int Board::getCardsOnBoard() const 
+{
+    return static_cast<int>(m_Slots.size());
+}
+
 // Draw the cards on the board
 void Board::draw(
     sf::RenderWindow& window,
     float scale,
-    float y
+    float y,
+	int selectedCard
 )
 {
     if (m_Slots.empty())
@@ -47,6 +54,12 @@ void Board::draw(
         cardShape.setFillColor(sf::Color(225, 225, 225));
         cardShape.setOutlineThickness(2.0f * scale);
         cardShape.setOutlineColor(sf::Color::Black);
+		//Highlight the selected card
+        if (static_cast<int>(i) == selectedCard)
+        {
+            cardShape.setOutlineColor(sf::Color::Yellow);
+			cardShape.setOutlineThickness(5.0f * scale);
+		}
 
         sf::Text cardText;
         cardText.setFont(m_Font);

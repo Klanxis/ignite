@@ -20,9 +20,17 @@ private:
         DeckBuilder,
         Battle
     };
+	//Card selection area: Hand or Board
+    enum class SelectionArea
+    {
+        Hand,
+        Board
+	};
 
     int m_HandPosition;
     int m_selectedCard;
+	SelectionArea m_SelectionArea;
+	int m_SelectedBoardCard;
     State m_State;
 
     sf::RenderWindow m_Window;

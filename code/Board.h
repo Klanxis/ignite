@@ -17,9 +17,12 @@ public:
     void playCard(Card card);
     void removeCard(int index);
 
+	int getCardsOnBoard() const; //The cards on the board at current moment
+
     void draw(
         sf::RenderWindow& window,
         float scale,
-        float y
+        float y,
+        int selectedCard = -1 //No card selected by default
     );
 };

@@ -5,6 +5,8 @@
 Game::Game()
     : m_HandPosition(0),
       m_selectedCard(2),
+      m_SelectionArea(SelectionArea::Hand),
+	  m_SelectedBoardCard(-1),
       m_State(State::MainMenu),
       m_Window(
           sf::VideoMode::getDesktopMode(),
@@ -69,13 +71,46 @@ void Game::processEvents()
             m_Battle.endTurn();
 
         if (event.key.code == sf::Keyboard::M)
-            playSelectedCard();
+        {
+            if (m_SelectionArea != SelectionArea::Hand)
+            {
+                return;
+            }
+            else
+            {
+                playSelectedCard();
+            }
+        }
+
+            
 
         if (event.key.code == sf::Keyboard::Right)
             moveSelection(1);
 
         if (event.key.code == sf::Keyboard::Left)
             moveSelection(-1);
+		// Handle up and down arrow keys to switch between hand and board selection
+        if (event.key.code == sf::Keyboard::Up)
+        {
+            int boardCount =
+                m_Battle.getPlayer1().getBoard().getCardsOnBoard();
+
+            if (boardCount > 0)
+            {
+                m_SelectionArea = SelectionArea::Board;
+
+                if (m_SelectedBoardCard < 0 ||
+                    m_SelectedBoardCard >= boardCount)
+                {
+                    m_SelectedBoardCard = boardCount - 1;
+                }
+            }
+        }
+
+        if (event.key.code == sf::Keyboard::Down)
+        {
+            m_SelectionArea = SelectionArea::Hand;
+        }
     }
 }
 
@@ -123,6 +158,49 @@ void Game::playSelectedCard()
 }
 
 // Move the selection left or right in the player's hand
+//Revised moveSelection
+void Game::moveSelection(int direction)
+{
+    if (m_SelectionArea == SelectionArea::Hand)
+    {
+        int cardCount = static_cast<int>(m_Battle.getPlayer1().getDeck().getCards().size());
+
+        if (cardCount == 0)
+            return;
+
+        if (direction > 0 && m_selectedCard < cardCount - 1)
+            m_selectedCard++;
+
+        if (direction < 0 && m_selectedCard > 0)
+            m_selectedCard--;
+
+		m_HandPosition = m_selectedCard - 2;
+    }
+    else
+    {
+		int boardCount = m_Battle.getPlayer1().getBoard().getCardsOnBoard();
+
+        if (boardCount == 0)
+        {
+			m_SelectedBoardCard = -1;
+			m_SelectionArea = SelectionArea::Hand;
+            return;
+        }
+
+        if (direction > 0 && m_SelectedBoardCard < boardCount - 1)
+        {
+            m_SelectedBoardCard++;
+        }
+
+        if (direction < 0 && m_SelectedBoardCard > 0)
+        {
+            m_SelectedBoardCard--;
+		}
+
+        
+    }
+       
+/*
 void Game::moveSelection(int direction)
 {
     int cardCount = static_cast<int>(
@@ -138,7 +216,7 @@ void Game::moveSelection(int direction)
         m_selectedCard--;
 
     // Adjust the hand position to keep the selected card visible.
-    m_HandPosition = m_selectedCard - 2;
+    m_HandPosition = m_selectedCard - 2;*/
 
     /* // old rondell
       if (cardCount <= 5)
@@ -223,11 +301,11 @@ void Game::drawHand(bool opponentHand)
             cardShape.setFillColor(sf::Color(225, 225, 225));
             cardShape.setOutlineColor(sf::Color::Black);
 
-            if (cardIndex == m_selectedCard)
+            if (m_SelectionArea == SelectionArea::Hand && cardIndex == m_selectedCard)
             {
                 cardShape.setOutlineColor(sf::Color::Yellow);
-                cardShape.setOutlineThickness(5.0f * scale);
-            }
+				cardShape.setOutlineThickness(5.0f * scale);
+			}
         }
 
         if (opponentHand)
@@ -293,9 +371,17 @@ void Game::render()
             m_Window, scale, 400.0f * scale);
 
         // Player's board and hand.
-        m_Battle.getPlayer1().getBoard().draw(
+        /*m_Battle.getPlayer1().getBoard().draw(
             m_Window, scale, 550.0f * scale);
-        drawHand(false);
+        drawHand(false);*/
+		//Updated Player's board and hand rendering
+		int selectedBoardCard = -1;
+        if (m_SelectionArea == SelectionArea::Board)
+        {
+            selectedBoardCard = m_SelectedBoardCard;
+		}
+        m_Battle.getPlayer1().getBoard().draw(m_Window, scale, 550.0f * scale, selectedBoardCard);
+		drawHand(false);
 
         // Draw portraits last so they sit in front of nearby cards.
         m_UI.draw(

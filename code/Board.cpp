@@ -17,12 +17,40 @@ int Board::getCardsOnBoard() const
     return static_cast<int>(m_Slots.size());
 }
 
+//Get a card at a specific index
+Card* Board::getCard(int index)
+{
+    if (index < 0 || index >= static_cast<int>(m_Slots.size()))
+    {
+        return nullptr;
+    }
+    return m_Slots[index].get();
+}
+//Reset the attack status of all cards on the board
+void Board::resetAttacks()
+{
+    for(size_t i = 0; i < m_Slots.size(); ++i)
+    {
+        m_Slots[i]->hasAttacked = false;
+	}
+}
+//Remove a card from the board at a specific index
+void Board::removeCard(int index)
+{
+    if (index < 0 || index >= static_cast<int>(m_Slots.size()))
+    {
+        return;
+    }
+    m_Slots.erase(m_Slots.begin() + index);
+}
+
 // Draw the cards on the board
 void Board::draw(
     sf::RenderWindow& window,
     float scale,
     float y,
-	int selectedCard
+	int selectedCard,
+	int attackingCard
 )
 {
     if (m_Slots.empty())
@@ -60,6 +88,12 @@ void Board::draw(
             cardShape.setOutlineColor(sf::Color::Yellow);
 			cardShape.setOutlineThickness(5.0f * scale);
 		}
+        //Highlight an attacking card
+        if (static_cast<int>(i) == attackingCard)
+        {
+            cardShape.setOutlineColor(sf::Color::Red);
+            cardShape.setOutlineThickness(5.0f * scale);
+        }
 
         sf::Text cardText;
         cardText.setFont(m_Font);

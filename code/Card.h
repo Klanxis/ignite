@@ -12,6 +12,7 @@ public:
     int attack;
     int defense;
     int cost;
+	bool hasAttacked;
 
     sf::Sprite sprite;
 

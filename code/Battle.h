@@ -27,6 +27,10 @@ public:
     void testDamage();
 
     bool playCard(int cardIndex);
+
+	bool attackCard(int attackerIndex, int defenderIndex);
+	bool attackPlayer(int attackerIndex);
+	bool isGameOver();
 private:
     Player m_Player1;
     Player m_Player2;

@@ -17,25 +17,40 @@ Battle::Turn Battle::getTurn()
 // End the current turn and switch to the other player
 void Battle::endTurn()
 {
-    if (m_Turn == Turn::Player1)
+    if (isGameOver())
     {
-
-        m_Player2Turn++;
-        m_Player2Mana = m_Player2Turn;
-        if (m_Player2Turn > 9)
-            m_Player2Mana = 9;
-
-        m_Turn = Turn::Player2;
+        return;
     }
 
+    if (m_Turn == Turn::Player1)
+    {
+        m_Player2Turn++;
+        m_Player2Mana = m_Player2Turn;
+
+        if (m_Player2Turn > 9)
+        {
+            m_Player2Mana = 9;
+        }
+
+        m_Turn = Turn::Player2;
+
+        // Reset attacks for the incoming player
+        m_Player2.getBoard().resetAttacks();
+    }
     else
     {
         m_Player1Turn++;
         m_Player1Mana = m_Player1Turn;
+
         if (m_Player1Turn > 9)
+        {
             m_Player1Mana = 9;
+        }
 
         m_Turn = Turn::Player1;
+
+        // Reset attacks for the incoming player
+        m_Player1.getBoard().resetAttacks();
     }
 }
 
@@ -84,29 +99,111 @@ bool Battle::spendMana(int amount)
     return true;
 }
 
-// Play a card from the current player's hand. Returns true if successful, false if not enough mana or invalid card index.
+// Play a card from the current player's hand. Returns true if successful, false if not enough mana or invalid card index. 
 bool Battle::playCard(int cardIndex)
 {
-    if (m_Turn == Turn::Player1)
+    Player& player = (m_Turn == Turn::Player1)
+        ? m_Player1 : m_Player2;
+
+    int cardCount = static_cast<int>(
+        player.getDeck().getCards().size());
+
+    if (cardIndex < 0 || cardIndex >= cardCount)
     {
-        Card &card = m_Player1.getDeck().getCards()[cardIndex];
-
-        if (!spendMana(card.cost))
-            return false;
-
-            Card playedCard = m_Player1.getDeck().removeCard(cardIndex);
-            m_Player1.getBoard().playCard(playedCard);
-            return true;
+        return false;
     }
 
-    Card &card = m_Player2.getDeck().getCards()[cardIndex];
+    Card& card = player.getDeck().getCards()[cardIndex];
 
     if (!spendMana(card.cost))
+    {
         return false;
+    }
 
-        Card playedCard = m_Player2.getDeck().removeCard(cardIndex);
-        m_Player2.getBoard().playCard(playedCard);
+    Card playedCard = player.getDeck().removeCard(cardIndex);
+    playedCard.hasAttacked = false;
+    player.getBoard().playCard(playedCard);
+
+    return true;
+}
+
+bool Battle::attackCard(int attackerIndex, int defenderIndex)
+{
+    if (isGameOver())
+    {
+        return false;
+    }
+
+    Player& attacker = (m_Turn == Turn::Player1)
+        ? m_Player1 : m_Player2;
+
+    Player& defender = (m_Turn == Turn::Player1)
+        ? m_Player2 : m_Player1;
+
+    Card* attackingCard = attacker.getBoard().getCard(attackerIndex);
+    Card* defendingCard = defender.getBoard().getCard(defenderIndex);
+
+    if (attackingCard == nullptr || defendingCard == nullptr)
+    {
+        return false;
+    }
+
+    if (attackingCard->hasAttacked)
+    {
+        return false;
+    }
+
+    attackingCard->hasAttacked = true;
+
+    if (attackingCard->attack >= defendingCard->defense)
+    {
+        defender.getBoard().removeCard(defenderIndex);
+    }
+
+    return true;
+}
+
+bool Battle::attackPlayer(int attackerIndex)
+{
+    if (isGameOver())
+    {
+        return false;
+    }
+
+    Player& attacker = (m_Turn == Turn::Player1)
+        ? m_Player1 : m_Player2;
+
+    Player& defender = (m_Turn == Turn::Player1)
+        ? m_Player2 : m_Player1;
+
+    Card* attackingCard = attacker.getBoard().getCard(attackerIndex);
+
+    if (attackingCard == nullptr)
+    {
+        return false;
+    }
+
+    if (attackingCard->hasAttacked)
+    {
+        return false;
+    }
+
+    attackingCard->hasAttacked = true;
+
+    defender.takeDamage(attackingCard->attack);
+
+    return true;
+}
+
+bool Battle::isGameOver()
+{
+    if (m_Player1.getLife() <= 0 ||
+        m_Player2.getLife() <= 0)
+    {
         return true;
+    }
+
+    return false;
 }
 
 /*

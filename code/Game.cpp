@@ -7,7 +7,11 @@ Game::Game()
       m_selectedCard(2),
       m_SelectionArea(SelectionArea::Hand),
 	  m_SelectedBoardCard(-1),
+	  m_CombatState(CombatState::Passive),
+	  m_AttackingCard(-1),
       m_State(State::MainMenu),
+	  m_TargetCard(-1),
+	  m_TargetPlayer(false),
       m_Window(
           sf::VideoMode::getDesktopMode(),
           "Ignite CCG",
@@ -57,59 +61,131 @@ void Game::processEvents()
             continue;
         }
 
-        // Ignore events that are not key presses.
         if (event.type != sf::Event::KeyPressed)
+        {
             continue;
+        }
 
         if (event.key.code == sf::Keyboard::Escape)
+        {
             m_Window.close();
+            continue;
+        }
 
         if (event.key.code == sf::Keyboard::B)
+        {
             m_State = State::Battle;
+            continue;
+        }
 
+        if (m_State != State::Battle)
+        {
+            continue;
+        }
+
+        // No gameplay actions after victory
+        if (m_Battle.isGameOver())
+        {
+            continue;
+        }
+
+        // End turn and cancel any active attack
         if (event.key.code == sf::Keyboard::Space)
-            m_Battle.endTurn();
+        {
+            m_CombatState = CombatState::Passive;
+            m_AttackingCard = -1;
+            m_TargetPlayer = false;
+            m_TargetCard = 0;
 
+            m_Battle.endTurn();
+            continue;
+        }
+
+        // Currently only Player 1 has keyboard controls
+        if (m_Battle.getTurn() != Battle::Turn::Player1)
+        {
+            continue;
+        }
+
+        // Universal action key
         if (event.key.code == sf::Keyboard::M)
         {
-            if (m_SelectionArea != SelectionArea::Hand)
+            if (m_CombatState == CombatState::Attacking)
             {
-                return;
+                confirmAttack();
             }
-            else
+            else if (m_SelectionArea == SelectionArea::Hand)
             {
                 playSelectedCard();
             }
+            else
+            {
+                startAttack();
+            }
+
+            continue;
         }
 
-            
-
         if (event.key.code == sf::Keyboard::Right)
+        {
             moveSelection(1);
+            continue;
+        }
 
         if (event.key.code == sf::Keyboard::Left)
+        {
             moveSelection(-1);
-		// Handle up and down arrow keys to switch between hand and board selection
+            continue;
+        }
+
         if (event.key.code == sf::Keyboard::Up)
         {
-            int boardCount =
-                m_Battle.getPlayer1().getBoard().getCardsOnBoard();
-
-            if (boardCount > 0)
+            if (m_CombatState == CombatState::Attacking)
             {
-                m_SelectionArea = SelectionArea::Board;
+                // Target the opposing player directly
+                m_TargetPlayer = true;
+                m_TargetCard = -1;
+            }
+            else
+            {
+                int boardCount =
+                    m_Battle.getPlayer1().getBoard().getCardsOnBoard();
 
-                if (m_SelectedBoardCard < 0 ||
-                    m_SelectedBoardCard >= boardCount)
+                if (boardCount > 0)
                 {
-                    m_SelectedBoardCard = boardCount - 1;
+                    m_SelectionArea = SelectionArea::Board;
+
+                    if (m_SelectedBoardCard < 0 ||
+                        m_SelectedBoardCard >= boardCount)
+                    {
+                        m_SelectedBoardCard = boardCount - 1;
+                    }
                 }
             }
+
+            continue;
         }
 
         if (event.key.code == sf::Keyboard::Down)
         {
-            m_SelectionArea = SelectionArea::Hand;
+            if (m_CombatState == CombatState::Attacking)
+            {
+                // Target the enemy's board
+                int enemyCardCount =
+                    m_Battle.getPlayer2().getBoard().getCardsOnBoard();
+
+                if (enemyCardCount > 0)
+                {
+                    m_TargetPlayer = false;
+                    m_TargetCard = 0;
+                }
+            }
+            else
+            {
+                m_SelectionArea = SelectionArea::Hand;
+            }
+
+            continue;
         }
     }
 }
@@ -117,6 +193,14 @@ void Game::processEvents()
 // Play the selected card from the player's hand
 void Game::playSelectedCard()
 {
+	// Only allow playing cards from the hand during Player 1's turn and if the game is not over
+    if (m_SelectionArea != SelectionArea::Hand ||
+        m_Battle.getTurn() != Battle::Turn::Player1 ||
+        m_Battle.isGameOver())
+    {
+        return;
+    }
+
     std::vector<Card> &cards =
         m_Battle.getPlayer1().getDeck().getCards();
 
@@ -157,33 +241,146 @@ void Game::playSelectedCard()
   */
 }
 
+void Game::startAttack()
+{
+    if (m_SelectionArea != SelectionArea::Board)
+    {
+        return;
+    }
+
+    Card* card = m_Battle.getPlayer1().getBoard().getCard(m_SelectedBoardCard);
+
+    if (card == nullptr)
+    {
+        return;
+    }
+
+    // A card can only attack once per turn
+    if (card->hasAttacked)
+    {
+        return;
+    }
+
+    m_AttackingCard = m_SelectedBoardCard;
+    m_CombatState = CombatState::Attacking;
+
+    // Select the first enemy card, or the enemy player
+    int enemyCardCount = m_Battle.getPlayer2().getBoard().getCardsOnBoard();
+
+    if (enemyCardCount > 0)
+    {
+        m_TargetPlayer = false;
+        m_TargetCard = 0;
+    }
+    else
+    {
+        m_TargetPlayer = true;
+        m_TargetCard = -1;
+    }
+}
+
+void Game::confirmAttack()
+{
+    if (m_CombatState != CombatState::Attacking)
+    {
+        return;
+    }
+
+    bool attackSuccessful = false;
+
+    if (m_TargetPlayer)
+    {
+        // Direct attack against opposing player
+        attackSuccessful = m_Battle.attackPlayer(m_AttackingCard);
+    }
+    else
+    {
+        // Attack the selected enemy card
+        attackSuccessful = m_Battle.attackCard(m_AttackingCard, m_TargetCard);
+    }
+
+    if (!attackSuccessful)
+    {
+        return;
+    }
+
+    // Return to normal selection
+    m_CombatState = CombatState::Passive;
+    m_AttackingCard = -1;
+    m_TargetCard = 0;
+    m_TargetPlayer = false;
+}
+
 // Move the selection left or right in the player's hand
 //Revised moveSelection
 void Game::moveSelection(int direction)
 {
+    // Attack Mode: move between enemy cards
+    if (m_CombatState == CombatState::Attacking)
+    {
+        int enemyCardCount =
+            m_Battle.getPlayer2().getBoard().getCardsOnBoard();
+
+        if (enemyCardCount == 0)
+        {
+            m_TargetPlayer = true;
+            m_TargetCard = -1;
+            return;
+        }
+
+        if (m_TargetPlayer)
+        {
+            m_TargetPlayer = false;
+            m_TargetCard = 0;
+            return;
+        }
+
+        if (direction > 0 && m_TargetCard < enemyCardCount - 1)
+        {
+            m_TargetCard++;
+        }
+
+        if (direction < 0 && m_TargetCard > 0)
+        {
+            m_TargetCard--;
+        }
+
+        return;
+    }
+
+    // Normal hand selection
     if (m_SelectionArea == SelectionArea::Hand)
     {
-        int cardCount = static_cast<int>(m_Battle.getPlayer1().getDeck().getCards().size());
+        int cardCount = static_cast<int>(
+            m_Battle.getPlayer1().getDeck().getCards().size());
 
         if (cardCount == 0)
+        {
             return;
+        }
 
         if (direction > 0 && m_selectedCard < cardCount - 1)
+        {
             m_selectedCard++;
+        }
 
         if (direction < 0 && m_selectedCard > 0)
+        {
             m_selectedCard--;
+        }
 
-		m_HandPosition = m_selectedCard - 2;
+        m_HandPosition = m_selectedCard - 2;
     }
+    // Normal board selection
     else
     {
-		int boardCount = m_Battle.getPlayer1().getBoard().getCardsOnBoard();
+        int boardCount =
+            m_Battle.getPlayer1().getBoard().getCardsOnBoard();
 
         if (boardCount == 0)
         {
-			m_SelectedBoardCard = -1;
-			m_SelectionArea = SelectionArea::Hand;
+            m_SelectedBoardCard = -1;
+            m_SelectionArea = SelectionArea::Hand;
             return;
         }
 
@@ -195,49 +392,49 @@ void Game::moveSelection(int direction)
         if (direction < 0 && m_SelectedBoardCard > 0)
         {
             m_SelectedBoardCard--;
-		}
-
-        
+        }
     }
-       
-/*
-void Game::moveSelection(int direction)
-{
-    int cardCount = static_cast<int>(
-        m_Battle.getPlayer1().getDeck().getCards().size());
-
-    if (cardCount == 0)
-        return;
-
-    if (direction > 0 && m_selectedCard < cardCount - 1)
-        m_selectedCard++;
-
-    if (direction < 0 && m_selectedCard > 0)
-        m_selectedCard--;
-
-    // Adjust the hand position to keep the selected card visible.
-    m_HandPosition = m_selectedCard - 2;*/
-
-    /* // old rondell
-      if (cardCount <= 5)
-            return;
-
-        if (m_selectedCard > m_HandPosition + 2)
-            m_HandPosition++;
-
-        if (m_selectedCard < m_HandPosition + 2 &&
-            m_HandPosition > 0)
-            m_HandPosition--;
-
-        int maxHandPosition = cardCount - 5;
-
-        if (m_HandPosition > maxHandPosition)
-            m_HandPosition = maxHandPosition;*/
 }
 
 void Game::update()
 {
-    // Update game logic here.
+    if (m_State != State::Battle)
+    {
+        return;
+    }
+
+    if (m_Battle.isGameOver())
+    {
+        return;
+    }
+
+    // Let the AI play during Player 2's turn
+    if (m_Battle.getTurn() == Battle::Turn::Player2)
+    {
+        m_AI.takeTurn(m_Battle);
+
+        // Return card selection to the player's hand
+        m_SelectionArea = SelectionArea::Hand;
+        m_HandPosition = 0;
+
+        int cardCount = static_cast<int>(
+            m_Battle.getPlayer1().getDeck().getCards().size());
+
+        if (cardCount > 0)
+        {
+            m_selectedCard = std::min(2, cardCount - 1);
+        }
+        else
+        {
+            m_selectedCard = -1;
+        }
+
+        m_SelectedBoardCard = -1;
+        m_CombatState = CombatState::Passive;
+        m_AttackingCard = -1;
+        m_TargetCard = 0;
+        m_TargetPlayer = false;
+    }
 }
 
 // Render the game state to the window
@@ -367,21 +564,48 @@ void Game::render()
 
         // Opponent's hand and board.
         drawHand(true);
+        int selectedEnemyCard = -1;
+
+        if (m_CombatState == CombatState::Attacking && !m_TargetPlayer)
+        {
+            selectedEnemyCard = m_TargetCard;
+        }
+
         m_Battle.getPlayer2().getBoard().draw(
-            m_Window, scale, 400.0f * scale);
+            m_Window,
+            scale,
+            400.0f * scale,
+            selectedEnemyCard
+        );
 
         // Player's board and hand.
         /*m_Battle.getPlayer1().getBoard().draw(
             m_Window, scale, 550.0f * scale);
         drawHand(false);*/
 		//Updated Player's board and hand rendering
-		int selectedBoardCard = -1;
+        int selectedBoardCard = -1;
+        int attackingBoardCard = -1;
+
         if (m_SelectionArea == SelectionArea::Board)
         {
             selectedBoardCard = m_SelectedBoardCard;
-		}
-        m_Battle.getPlayer1().getBoard().draw(m_Window, scale, 550.0f * scale, selectedBoardCard);
-		drawHand(false);
+        }
+
+        if (m_CombatState == CombatState::Attacking)
+        {
+            selectedBoardCard = -1;
+            attackingBoardCard = m_AttackingCard;
+        }
+
+        m_Battle.getPlayer1().getBoard().draw(
+            m_Window,
+            scale,
+            550.0f * scale,
+            selectedBoardCard,
+            attackingBoardCard
+        );
+
+        drawHand(false);
 
         // Draw portraits last so they sit in front of nearby cards.
         m_UI.draw(
@@ -392,6 +616,55 @@ void Game::render()
             m_Battle.getPlayer2Mana(),
             m_Battle.getTurn() == Battle::Turn::Player1,
             scale);
+
+        // Show direct attack target
+        if (m_CombatState == CombatState::Attacking && m_TargetPlayer)
+        {
+            sf::Text targetText;
+            targetText.setFont(m_CardFont);
+            targetText.setString("TARGET: ENEMY PLAYER");
+            targetText.setCharacterSize(
+                std::max(18u, static_cast<unsigned int>(28.0f * scale)));
+            targetText.setFillColor(sf::Color::Red);
+
+            sf::FloatRect bounds = targetText.getLocalBounds();
+
+            targetText.setPosition(
+                (m_Window.getSize().x - bounds.width) / 2.0f,
+                340.0f * scale
+            );
+
+            m_Window.draw(targetText);
+        }
+        
+		//Victory/Defeat message
+        if (m_Battle.isGameOver())
+        {
+            sf::Text gameOverText;
+            gameOverText.setFont(m_CardFont);
+            gameOverText.setCharacterSize(
+                std::max(28u, static_cast<unsigned int>(64.0f * scale)));
+            gameOverText.setFillColor(sf::Color::White);
+
+            if (m_Battle.getPlayer2().getLife() <= 0)
+            {
+                gameOverText.setString("PLAYER WINS!");
+            }
+            else
+            {
+                gameOverText.setString("Enemy WINS.");
+            }
+
+            sf::FloatRect bounds = gameOverText.getLocalBounds();
+
+            gameOverText.setPosition(
+                (m_Window.getSize().x - bounds.width) / 2.0f,
+                (m_Window.getSize().y - bounds.height) / 2.0f
+            );
+
+            m_Window.draw(gameOverText);
+        }
+
     }
 
     m_Window.display();

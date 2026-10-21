@@ -30,6 +30,7 @@
     <ClInclude Include="..\code\UI.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\code\AI.cpp" />
     <ClCompile Include="..\code\Battle.cpp" />
     <ClCompile Include="..\code\Board.cpp" />
     <ClCompile Include="..\code\Card.cpp" />

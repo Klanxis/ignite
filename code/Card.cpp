@@ -4,7 +4,8 @@ Card::Card(std::string name, int attack, int defense, int cost)
     : name(name),
       attack(attack),
       defense(defense),
-      cost(cost)
+      cost(cost),
+	  hasAttacked(false)
 {
 }
 

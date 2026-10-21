@@ -4,6 +4,7 @@
 #include "UI.h"
 #include "Battle.h"
 #include "CardDatabase.h"
+#include "AI.h"
 
 class Game
 {
@@ -26,15 +27,26 @@ private:
         Hand,
         Board
 	};
+    //Combat state of the game
+    enum class CombatState
+    {
+        Passive,
+		Attacking
+    };
 
     int m_HandPosition;
     int m_selectedCard;
 	SelectionArea m_SelectionArea;
 	int m_SelectedBoardCard;
     State m_State;
+    CombatState m_CombatState;
+	int m_AttackingCard;
+	int m_TargetCard;
+	int m_TargetPlayer;
 
     sf::RenderWindow m_Window;
     Battle m_Battle;
+    AI m_AI;
     UI m_UI;
 
     sf::Font m_CardFont;
@@ -46,6 +58,8 @@ private:
     void update();
     void render();
     void drawHand(bool opponentHand);
+    void startAttack();
+    void confirmAttack();
 
 public:
     Game();

@@ -16,13 +16,16 @@ public:
 
     void playCard(Card card);
     void removeCard(int index);
+	void resetAttacks(); //Reset the attack status of all cards on the board
 
 	int getCardsOnBoard() const; //The cards on the board at current moment
+	Card* getCard(int index); //Get a card at a specific index
 
     void draw(
         sf::RenderWindow& window,
         float scale,
         float y,
-        int selectedCard = -1 //No card selected by default
+        int selectedCard = -1, //No card selected by default
+		int attackingCard = -1 //No card attacking by default
     );
 };

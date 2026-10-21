@@ -42,7 +42,9 @@ private:
     CombatState m_CombatState;
 	int m_AttackingCard;
 	int m_TargetCard;
-	int m_TargetPlayer;
+	bool m_TargetPlayer;
+    // Card inspection
+    bool m_InspectingCard;
 
     sf::RenderWindow m_Window;
     Battle m_Battle;
@@ -55,6 +57,9 @@ private:
     void processEvents();
     void playSelectedCard();
     void moveSelection(int direction);
+	// Returns the currently selected card based on the selection area
+    Card* getSelectedCard();
+    void drawCardInspection();
     void update();
     void render();
     void drawHand(bool opponentHand);

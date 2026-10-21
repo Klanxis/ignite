@@ -12,6 +12,7 @@ Game::Game()
       m_State(State::MainMenu),
 	  m_TargetCard(-1),
 	  m_TargetPlayer(false),
+      m_InspectingCard(false),
       m_Window(
           sf::VideoMode::getDesktopMode(),
           "Ignite CCG",
@@ -79,6 +80,27 @@ void Game::processEvents()
         }
 
         if (m_State != State::Battle)
+        {
+            continue;
+        }
+
+        // Toggle the card inspection panel
+        if (event.key.code == sf::Keyboard::I)
+        {
+            if (m_InspectingCard)
+            {
+                m_InspectingCard = false;
+            }
+            else if (getSelectedCard() != nullptr)
+            {
+                m_InspectingCard = true;
+            }
+
+            continue;
+        }
+
+        // Disable other controls while inspecting a card
+        if (m_InspectingCard)
         {
             continue;
         }
@@ -396,6 +418,44 @@ void Game::moveSelection(int direction)
     }
 }
 
+// Get the currently selected card based on the selection area
+Card* Game::getSelectedCard()
+{
+    // Inspect an enemy card during Attack Mode
+    if (m_CombatState == CombatState::Attacking)
+    {
+        if (m_TargetPlayer)
+        {
+            return nullptr;
+        }
+
+        return m_Battle.getPlayer2().getBoard().getCard(m_TargetCard);
+    }
+
+    // Inspect a card in the player's hand
+    if (m_SelectionArea == SelectionArea::Hand)
+    {
+        std::vector<Card>& cards =
+            m_Battle.getPlayer1().getDeck().getCards();
+
+        if (m_selectedCard < 0 ||
+            m_selectedCard >= static_cast<int>(cards.size()))
+        {
+            return nullptr;
+        }
+
+        return &cards[m_selectedCard];
+    }
+
+    // Inspect a card on the player's board
+    if (m_SelectionArea == SelectionArea::Board)
+    {
+        return m_Battle.getPlayer1().getBoard().getCard(m_SelectedBoardCard);
+    }
+
+    return nullptr;
+}
+
 void Game::update()
 {
     if (m_State != State::Battle)
@@ -541,6 +601,52 @@ void Game::drawHand(bool opponentHand)
     }
 }
 
+// Draw the card inspection panel for the currently selected card
+void Game::drawCardInspection()
+{
+    Card* card = getSelectedCard();
+
+    if (card == nullptr)
+    {
+        return;
+    }
+
+    float scale = getScale();
+
+    float windowWidth =
+        static_cast<float>(m_Window.getSize().x);
+
+    float windowHeight =
+        static_cast<float>(m_Window.getSize().y);
+
+    // Darken the background while inspecting
+    sf::RectangleShape background(
+        sf::Vector2f(windowWidth, windowHeight)
+    );
+
+    background.setFillColor(sf::Color(0, 0, 0, 180));
+    m_Window.draw(background);
+
+    // Large card preview dimensions
+    float cardWidth = 420.0f * scale;
+    float cardHeight = 600.0f * scale;
+
+    float x = (windowWidth - cardWidth) / 2.0f;
+    float y = (windowHeight - cardHeight) / 2.0f;
+
+    // Draw the inspection card
+    sf::RectangleShape cardShape(
+        sf::Vector2f(cardWidth, cardHeight)
+    );
+
+    cardShape.setPosition(x, y);
+    cardShape.setFillColor(sf::Color(100, 100, 110));
+    cardShape.setOutlineColor(sf::Color(200, 160, 60));
+    cardShape.setOutlineThickness(5.0f * scale);
+
+    m_Window.draw(cardShape);
+}
+
 void Game::render()
 {
     if (m_State == State::MainMenu)
@@ -663,6 +769,12 @@ void Game::render()
             );
 
             m_Window.draw(gameOverText);
+        }
+
+        // Draw the inspection panel on top of the game
+        if (m_InspectingCard)
+        {
+            drawCardInspection();
         }
 
     }

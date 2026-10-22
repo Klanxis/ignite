@@ -14,7 +14,8 @@ void UI::draw(
     int player1Mana,
     int player2Mana,
     bool player1Turn,
-    float scale
+    float scale,
+    bool directAttackTarget
 )
 {
     float width = static_cast<float>(window.getSize().x);
@@ -51,6 +52,7 @@ void UI::draw(
     opponentPortrait.setFillColor(sf::Color(65, 65, 85));
     opponentPortrait.setOutlineThickness(4.0f * scale);
     opponentPortrait.setOutlineColor(
+        directAttackTarget ? sf::Color::Red :
         player1Turn ? sf::Color(100, 100, 100)
                     : sf::Color::Yellow
     );

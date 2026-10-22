@@ -6,12 +6,12 @@ Game::Game()
     : m_HandPosition(0),
       m_selectedCard(2),
       m_SelectionArea(SelectionArea::Hand),
-	  m_SelectedBoardCard(-1),
-	  m_CombatState(CombatState::Passive),
-	  m_AttackingCard(-1),
+      m_SelectedBoardCard(-1),
+      m_CombatState(CombatState::Passive),
+      m_AttackingCard(-1),
       m_State(State::MainMenu),
-	  m_TargetCard(-1),
-	  m_TargetPlayer(false),
+      m_TargetCard(-1),
+      m_TargetPlayer(false),
       m_InspectingCard(false),
       m_Window(
           sf::VideoMode::getDesktopMode(),
@@ -215,7 +215,7 @@ void Game::processEvents()
 // Play the selected card from the player's hand
 void Game::playSelectedCard()
 {
-	// Only allow playing cards from the hand during Player 1's turn and if the game is not over
+    // Only allow playing cards from the hand during Player 1's turn and if the game is not over
     if (m_SelectionArea != SelectionArea::Hand ||
         m_Battle.getTurn() != Battle::Turn::Player1 ||
         m_Battle.isGameOver())
@@ -270,7 +270,7 @@ void Game::startAttack()
         return;
     }
 
-    Card* card = m_Battle.getPlayer1().getBoard().getCard(m_SelectedBoardCard);
+    Card *card = m_Battle.getPlayer1().getBoard().getCard(m_SelectedBoardCard);
 
     if (card == nullptr)
     {
@@ -334,7 +334,7 @@ void Game::confirmAttack()
 }
 
 // Move the selection left or right in the player's hand
-//Revised moveSelection
+// Revised moveSelection
 void Game::moveSelection(int direction)
 {
     // Attack Mode: move between enemy cards
@@ -419,7 +419,7 @@ void Game::moveSelection(int direction)
 }
 
 // Get the currently selected card based on the selection area
-Card* Game::getSelectedCard()
+Card *Game::getSelectedCard()
 {
     // Inspect an enemy card during Attack Mode
     if (m_CombatState == CombatState::Attacking)
@@ -435,7 +435,7 @@ Card* Game::getSelectedCard()
     // Inspect a card in the player's hand
     if (m_SelectionArea == SelectionArea::Hand)
     {
-        std::vector<Card>& cards =
+        std::vector<Card> &cards =
             m_Battle.getPlayer1().getDeck().getCards();
 
         if (m_selectedCard < 0 ||
@@ -472,6 +472,7 @@ void Game::update()
     if (m_Battle.getTurn() == Battle::Turn::Player2)
     {
         m_AI.takeTurn(m_Battle);
+        
 
         // Return card selection to the player's hand
         m_SelectionArea = SelectionArea::Hand;
@@ -561,8 +562,8 @@ void Game::drawHand(bool opponentHand)
             if (m_SelectionArea == SelectionArea::Hand && cardIndex == m_selectedCard)
             {
                 cardShape.setOutlineColor(sf::Color::Yellow);
-				cardShape.setOutlineThickness(5.0f * scale);
-			}
+                cardShape.setOutlineThickness(5.0f * scale);
+            }
         }
 
         if (opponentHand)
@@ -604,7 +605,7 @@ void Game::drawHand(bool opponentHand)
 // Draw the card inspection panel for the currently selected card
 void Game::drawCardInspection()
 {
-    Card* card = getSelectedCard();
+    Card *card = getSelectedCard();
 
     if (card == nullptr)
     {
@@ -621,8 +622,7 @@ void Game::drawCardInspection()
 
     // Darken the background while inspecting
     sf::RectangleShape background(
-        sf::Vector2f(windowWidth, windowHeight)
-    );
+        sf::Vector2f(windowWidth, windowHeight));
 
     background.setFillColor(sf::Color(0, 0, 0, 180));
     m_Window.draw(background);
@@ -636,8 +636,7 @@ void Game::drawCardInspection()
 
     // Draw the inspection card
     sf::RectangleShape cardShape(
-        sf::Vector2f(cardWidth, cardHeight)
-    );
+        sf::Vector2f(cardWidth, cardHeight));
 
     cardShape.setPosition(x, y);
     cardShape.setFillColor(sf::Color(100, 100, 110));
@@ -681,14 +680,13 @@ void Game::render()
             m_Window,
             scale,
             400.0f * scale,
-            selectedEnemyCard
-        );
-
+            -1,
+            selectedEnemyCard);
         // Player's board and hand.
         /*m_Battle.getPlayer1().getBoard().draw(
             m_Window, scale, 550.0f * scale);
         drawHand(false);*/
-		//Updated Player's board and hand rendering
+        // Updated Player's board and hand rendering
         int selectedBoardCard = -1;
         int attackingBoardCard = -1;
 
@@ -699,8 +697,8 @@ void Game::render()
 
         if (m_CombatState == CombatState::Attacking)
         {
-            selectedBoardCard = -1;
-            attackingBoardCard = m_AttackingCard;
+            selectedBoardCard = m_AttackingCard;
+            attackingBoardCard = -1;
         }
 
         m_Battle.getPlayer1().getBoard().draw(
@@ -708,8 +706,7 @@ void Game::render()
             scale,
             550.0f * scale,
             selectedBoardCard,
-            attackingBoardCard
-        );
+            attackingBoardCard);
 
         drawHand(false);
 
@@ -721,9 +718,10 @@ void Game::render()
             m_Battle.getPlayer1Mana(),
             m_Battle.getPlayer2Mana(),
             m_Battle.getTurn() == Battle::Turn::Player1,
-            scale);
+            scale,
+            m_CombatState == CombatState::Attacking && m_TargetPlayer);
 
-        // Show direct attack target
+        /* Show direct attack target
         if (m_CombatState == CombatState::Attacking && m_TargetPlayer)
         {
             sf::Text targetText;
@@ -737,13 +735,12 @@ void Game::render()
 
             targetText.setPosition(
                 (m_Window.getSize().x - bounds.width) / 2.0f,
-                340.0f * scale
-            );
+                340.0f * scale);
 
             m_Window.draw(targetText);
         }
-        
-		//Victory/Defeat message
+*/
+        // Victory/Defeat message
         if (m_Battle.isGameOver())
         {
             sf::Text gameOverText;
@@ -765,8 +762,7 @@ void Game::render()
 
             gameOverText.setPosition(
                 (m_Window.getSize().x - bounds.width) / 2.0f,
-                (m_Window.getSize().y - bounds.height) / 2.0f
-            );
+                (m_Window.getSize().y - bounds.height) / 2.0f);
 
             m_Window.draw(gameOverText);
         }
@@ -776,7 +772,6 @@ void Game::render()
         {
             drawCardInspection();
         }
-
     }
 
     m_Window.display();

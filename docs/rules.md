@@ -1,32 +1,40 @@
-Ignite CCg rules
+Rules
 
-each player has 20 life
-each deck/hand has exactly 30 cards
+Each player has 20 life.
 
-there can only be singletons
 
-the starting player is determined by a coin flip
+The starting player is determined by a coin flip.
 
-each card has a mana cost which it needs to pay to be played
 
-mana is equal to the players respective turn and caps at 9
+Each Deck consists of exactly 30 cards.
 
-effect cards cause their effect and then dissappear
+You can only have 1 copy of a card.
 
-units on the board can attack and activate abilites for their mana cost
-attacks for summon cost and abilities for stated cost?
+Each card has a mana cost which needs to be payed to be played.
 
-you can target either the enemy units or the player
+Mana is equal to the players respective turn and caps at 9.
 
-attackers deal their damage and if succesful, kill their target without taking rtaliatory damage.
-if a unit is deal insufficent damage to be killed they take nod amage
+Effect cards cause their effect and then disappear.
 
-the game continues until either player has equalto or less than 0 life
+
+Units on the board can attack and activate abilities for their mana cost.
+
+Attacks for summon cost and abilities for stated cost?
+
+You can target either the enemy units or the player.
+
+Attackers deal their damage and if successful, kill their target without taking retaliatory damage.
+
+If a unit is dealt insufficient damage to be killed they take no damage.
+
+
+The game continues until either player loses all their life.
+
 
 
 Keywords - do I need keywords yet? early stage establih
 
-Keybword - counter
+Keybword - counters to keywords? such as ranged vs retaliatory
 
 Ranged
 can deal damage without taking retaliatory damage

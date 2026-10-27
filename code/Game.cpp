@@ -84,6 +84,13 @@ void Game::processEvents()
             continue;
         }
 
+        // Debug: switch AI difficulty
+        if (event.key.code == sf::Keyboard::F3)
+        {
+            m_AI.nextDifficulty();
+            continue;
+        }
+
         // Toggle the card inspection panel
         if (event.key.code == sf::Keyboard::I)
         {
@@ -104,6 +111,14 @@ void Game::processEvents()
         {
             continue;
         }
+
+        // Debug difficulty switching
+        if (event.key.code == sf::Keyboard::F3)
+        {
+            m_AI.nextDifficulty();
+            continue;
+        }
+
 
         // No gameplay actions after victory
         if (m_Battle.isGameOver())
@@ -720,6 +735,29 @@ void Game::render()
             m_Battle.getTurn() == Battle::Turn::Player1,
             scale,
             m_CombatState == CombatState::Attacking && m_TargetPlayer);
+
+        // Debug display: active AI difficulty
+        sf::Text aiText;
+        aiText.setFont(m_CardFont);
+        aiText.setString(
+            std::string("AI: ") + m_AI.getDifficultyName() +
+            "  [F3 to change]"
+        );
+
+        aiText.setCharacterSize(
+            std::max(14u, static_cast<unsigned int>(22.0f * scale))
+        );
+
+        aiText.setFillColor(sf::Color::White);
+        aiText.setOutlineColor(sf::Color::Black);
+        aiText.setOutlineThickness(2.0f * scale);
+
+        aiText.setPosition(
+            20.0f * scale,
+            20.0f * scale
+        );
+
+        m_Window.draw(aiText);
 
         /* Show direct attack target
         if (m_CombatState == CombatState::Attacking && m_TargetPlayer)

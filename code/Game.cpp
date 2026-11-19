@@ -298,6 +298,12 @@ void Game::startAttack()
         return;
     }
 
+    // Prevent entering Attack Mode without enough mana
+    if (card->cost > m_Battle.getPlayer1Mana())
+    {
+        return;
+    }
+
     m_AttackingCard = m_SelectedBoardCard;
     m_CombatState = CombatState::Attacking;
 

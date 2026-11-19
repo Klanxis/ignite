@@ -1,14 +1,37 @@
 #include "Battle.h"
+#include <random>
 
 
 Battle::Battle()
-    : m_Player1Mana(1),
-      m_Player2Mana(0),
-      m_Player1Turn(1),
-      m_Player2Turn(0),
-      m_Turn(Turn::Player1)
+    : m_Player1Mana(0),
+    m_Player2Mana(0),
+    m_Player1Turn(0),
+    m_Player2Turn(0),
+    m_Turn(Turn::Player1)
 {
+    // Generate a random result: 0 or 1
+    std::random_device rd;
+    std::mt19937 generator(rd());
+    std::uniform_int_distribution<int> coinFlip(0, 1);
+
+    int result = coinFlip(generator);
+
+    if (result == 0)
+    {
+        // Player goes first
+        m_Turn = Turn::Player1;
+        m_Player1Turn = 1;
+        m_Player1Mana = 1;
+    }
+    else
+    {
+        // AI goes first
+        m_Turn = Turn::Player2;
+        m_Player2Turn = 1;
+        m_Player2Mana = 1;
+    }
 }
+
 Battle::Turn Battle::getTurn()
 {
     return m_Turn;
@@ -153,6 +176,11 @@ bool Battle::attackCard(int attackerIndex, int defenderIndex)
         return false;
     }
 
+    if (!spendMana(attackingCard->cost))
+    {
+        return false;
+    }
+
     attackingCard->hasAttacked = true;
 
     if (attackingCard->attack >= defendingCard->defense)
@@ -176,20 +204,29 @@ bool Battle::attackPlayer(int attackerIndex)
     Player& defender = (m_Turn == Turn::Player1)
         ? m_Player2 : m_Player1;
 
-    Card* attackingCard = attacker.getBoard().getCard(attackerIndex);
+    Card* attackingCard =
+        attacker.getBoard().getCard(attackerIndex);
 
     if (attackingCard == nullptr)
     {
         return false;
     }
 
+    // A card can only attack once per turn
     if (attackingCard->hasAttacked)
+    {
+        return false;
+    }
+
+    // Check and deduct mana
+    if (!spendMana(attackingCard->cost))
     {
         return false;
     }
 
     attackingCard->hasAttacked = true;
 
+    // Deal damage directly to the opponent
     defender.takeDamage(attackingCard->attack);
 
     return true;

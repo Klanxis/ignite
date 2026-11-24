@@ -114,6 +114,6 @@ void Board::draw(
         );
 
         window.draw(cardShape);
-        window.draw(cardText);
+        m_Slots[i]->draw(window, x, y, cardWidth, cardHeight);
     }
 }

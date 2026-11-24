@@ -531,16 +531,16 @@ void Game::drawHand(bool opponentHand)
     float height = static_cast<float>(m_Window.getSize().y);
     float centerX = width / 2.0f;
 
-    const float cardWidth = 140.0f * scale;
-    const float cardHeight = 190.0f * scale;
+    const float cardWidth = 180.0f * scale;
+    const float cardHeight = 250.0f * scale;
 
     // Outer cards are low, inner cards are higher,
     // and the centre card is fully visible.
     const float xOffsets[] = {
-        -240.0f, -120.0f, 0.0f, 120.0f, 240.0f};
+    -320.0f, -160.0f, 0.0f, 160.0f, 320.0f };
 
     const float bottomOffsets[] = {
-        80.0f, 150.0f, 390.0f, 150.0f, 80.0f};
+    180.0f, 230.0f, 450.0f, 230.0f, 180.0f };
 
     const float topOffsets[] = {
         0.0f, 40.0f, 200.0f, 40.0f, 0.0f};
@@ -594,32 +594,12 @@ void Game::drawHand(bool opponentHand)
 
         m_Window.draw(cardShape);
 
-        // Only the player's hand reveals card details.
         if (!opponentHand)
         {
-            sf::Text cardText;
-            cardText.setFont(m_CardFont);
-            cardText.setCharacterSize(
-                std::max(
-                    12u,
-                    static_cast<unsigned int>(18.0f * scale)));
-            cardText.setFillColor(sf::Color::Black);
-
-            cardText.setString(
-                cards[cardIndex].name + "\n" +
-                "Attack: " +
-                std::to_string(cards[cardIndex].attack) + "\n" +
-                "Defense: " +
-                std::to_string(cards[cardIndex].defense) + "\n" +
-                "Cost: " +
-                std::to_string(cards[cardIndex].cost));
-
-            cardText.setPosition(
-                x + 10.0f * scale,
-                y + 10.0f * scale);
-
-            m_Window.draw(cardText);
+            cards[cardIndex].draw(m_Window, x, y, cardWidth, cardHeight);
         }
+
+       
     }
 }
 
@@ -665,6 +645,7 @@ void Game::drawCardInspection()
     cardShape.setOutlineThickness(5.0f * scale);
 
     m_Window.draw(cardShape);
+    card->draw(m_Window, x, y, cardWidth, cardHeight);
 }
 
 void Game::render()
@@ -700,7 +681,7 @@ void Game::render()
         m_Battle.getPlayer2().getBoard().draw(
             m_Window,
             scale,
-            400.0f * scale,
+            460.0f * scale,
             -1,
             selectedEnemyCard);
         // Player's board and hand.
@@ -725,7 +706,7 @@ void Game::render()
         m_Battle.getPlayer1().getBoard().draw(
             m_Window,
             scale,
-            550.0f * scale,
+            610.0f * scale,
             selectedBoardCard,
             attackingBoardCard);
 

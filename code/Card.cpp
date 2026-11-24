@@ -93,4 +93,61 @@ void Card::draw(sf::RenderWindow& window,
     drawNumber(cost, 0.485f, 0.095f);
     drawNumber(attack, 0.195f, 0.41f);
     drawNumber(defense, 0.82f, 0.41f);
+
+    static sf::Font cardFont;
+    static bool fontLoaded =
+        cardFont.loadFromFile("fonts/NewYork.ttf");
+
+    //automatically places each cards name inside template
+    if (fontLoaded)
+    {
+        sf::Text nameText;
+
+        nameText.setFont(cardFont);
+        nameText.setString(name);
+        nameText.setCharacterSize(width * 0.085f);
+        nameText.setStyle(sf::Text::Bold);
+        nameText.setFillColor(sf::Color(45, 25, 15));
+
+        sf::FloatRect bounds = nameText.getLocalBounds();
+
+        nameText.setOrigin(
+            bounds.left + bounds.width / 2,
+            bounds.top + bounds.height / 2
+        );
+
+        nameText.setPosition(
+            x + width * 0.495f,
+            y + height * 0.595f
+        );
+
+        window.draw(nameText);
+
+        //fills the blank space with the cards stats
+        sf::Text descriptionText;
+        descriptionText.setFont(cardFont);
+        descriptionText.setCharacterSize(width * 0.065f);
+        descriptionText.setFillColor(sf::Color(45, 25, 15));
+
+        descriptionText.setString(
+            "Attack: " + std::to_string(attack) +
+            "\nHealth: " + std::to_string(defense) +
+            "\nMana Cost: " + std::to_string(cost)
+        );
+
+        sf::FloatRect descBounds =
+            descriptionText.getLocalBounds();
+
+        descriptionText.setOrigin(
+            descBounds.left + descBounds.width / 2,
+            descBounds.top + descBounds.height / 2
+        );
+
+        descriptionText.setPosition(
+            x + width * 0.50f,
+            y + height * 0.745f
+        );
+
+        window.draw(descriptionText);
+    }
 }

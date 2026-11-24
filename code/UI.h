@@ -14,7 +14,9 @@ public:
         int player2Mana,
         bool player1Turn,
         float scale,
-        bool directAttackTarget
+        bool directAttackTarget,
+        int player1DeckCount,
+        int player2DeckCount
     );
 
 private:

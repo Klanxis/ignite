@@ -15,109 +15,202 @@ void UI::draw(
     int player2Mana,
     bool player1Turn,
     float scale,
-    bool directAttackTarget
-)
+    bool directAttackTarget,
+    int player1DeckCount,
+    int player2DeckCount)
 {
     float width = static_cast<float>(window.getSize().x);
     float height = static_cast<float>(window.getSize().y);
-    float centerX = width / 2.0f;
 
-    float radius = 42.0f * scale;
-    unsigned int fontSize =
-        std::max(12u, static_cast<unsigned int>(18.0f * scale));
+	// Draw the player panels
+    static sf::Texture panelTexture;
+    static bool panelLoaded =
+        panelTexture.loadFromFile("assets/player_panel.png");
 
-    // Draw text horizontally centred at a given position.
-    auto drawCenteredText = [&](const std::string& value,
-                                unsigned int size,
-                                float y)
+    if (!panelLoaded)
+        return;
+
+    auto drawText = [&](std::string value, float x,
+        float y, unsigned int size)
+        {
+            sf::Text text;
+            text.setFont(m_Font);
+            text.setString(value);
+            text.setCharacterSize(size);
+            text.setFillColor(sf::Color(255, 235, 205));
+            text.setStyle(sf::Text::Bold);
+            text.setOutlineColor(sf::Color(45, 25, 10));
+            text.setOutlineThickness(0.8f);
+
+            sf::FloatRect bounds = text.getLocalBounds();
+
+            text.setOrigin(
+                bounds.left + bounds.width / 2,
+                bounds.top + bounds.height / 2
+            );
+
+            text.setPosition(x, y);
+            window.draw(text);
+        };
+    
+    auto drawPanel = [&](float offsetY, int health,
+        int mana, std::string name)
+        {
+            sf::Sprite panel(panelTexture);
+
+            panel.setScale(
+                width / panelTexture.getSize().x,
+                height / panelTexture.getSize().y
+            );
+
+            panel.setPosition(0, offsetY);
+            window.draw(panel);
+
+			// Draw the highlight for the active player or targeted player
+            bool isPlayer1 = offsetY > 0;
+            bool isActive = isPlayer1 ? player1Turn : !player1Turn;
+            bool isTargeted = !isPlayer1 && directAttackTarget;
+
+            if (isActive || isTargeted)
+            {
+                sf::RectangleShape highlight(
+                    sf::Vector2f(width * 0.132f, height * 0.335f)
+                );
+
+                highlight.setPosition(
+                    width * 0.019f,
+                    height * 0.070f + offsetY
+                );
+
+                highlight.setFillColor(sf::Color::Transparent);
+                highlight.setOutlineThickness(3.0f * scale);
+
+                highlight.setOutlineColor(
+                    isTargeted ? sf::Color(220, 50, 40)
+                    : sf::Color(225, 190, 85)
+                );
+
+                window.draw(highlight);
+            }
+
+            // Player name
+            drawText(name,
+                width * 0.086f,
+                height * 0.103f + offsetY,
+                24 * scale);
+
+            // Mana number inside orb
+            drawText(std::to_string(mana),
+                width * 0.086f,
+                height * 0.192f + offsetY,
+                42 * scale);
+
+            // Health number
+            drawText(std::to_string(health) + " HP",
+                width * 0.094f,
+                height * 0.360f + offsetY,
+                24 * scale);
+        };
+
+    drawPanel(0, player2Life, player2Mana, "PLAYER 2");
+
+    drawPanel(height * 0.492f,
+        player1Life, player1Mana, "PLAYER 1");
+
+	// Draw the controls and turn indicators
+    static sf::Texture controlsTexture;
+    static sf::Texture playerTurnTexture;
+    static sf::Texture opponentTurnTexture;
+
+    static bool controlsLoaded =
+        controlsTexture.loadFromFile("assets/controls.png");
+
+    static bool playerTurnLoaded =
+        playerTurnTexture.loadFromFile("assets/playerturn.png");
+
+    static bool opponentTurnLoaded =
+        opponentTurnTexture.loadFromFile("assets/opponent.png");
+
+    auto drawOverlay = [&](sf::Texture& texture)
+        {
+            sf::Sprite sprite(texture);
+
+            sprite.setScale(
+                width / texture.getSize().x,
+                height / texture.getSize().y
+            );
+
+            window.draw(sprite);
+        };
+
+    if (controlsLoaded)
+        drawOverlay(controlsTexture);
+
+    if (player1Turn && playerTurnLoaded)
+        drawOverlay(playerTurnTexture);
+
+    if (!player1Turn && opponentTurnLoaded)
+        drawOverlay(opponentTurnTexture);
+
+	// Draw the turn indicator text
+    drawText(
+        player1Turn ? "YOUR TURN" : "ENEMY TURN",
+        width * 0.895f,
+        height * 0.429f,
+        16 * scale
+    );
+
+    drawText("CONTROLS",
+        width * 0.895f, height * 0.465f, 18 * scale);
+
+    drawText("Select",
+        width * 0.912f, height * 0.500f, 15 * scale);
+
+    drawText("Play/Hit",
+        width * 0.912f, height * 0.531f, 15 * scale);
+
+    drawText("Inspect",
+        width * 0.912f, height * 0.562f, 15 * scale);
+
+    drawText("End Turn",
+        width * 0.912f, height * 0.592f, 15 * scale);
+
+    static sf::Texture deckTexture;
+    static bool deckLoaded =
+        deckTexture.loadFromFile("assets/card_back.png");
+
+	// Draw the deck representation
+    if (deckLoaded)
     {
-        sf::Text text;
-        text.setFont(m_Font);
-        text.setCharacterSize(size);
-        text.setFillColor(sf::Color::White);
-        text.setString(value);
+        auto drawDeck = [&](float y, int count)
+            {
+                float cardWidth = width * 0.065f;
+                float cardHeight = cardWidth * 1.4f;
 
-        sf::FloatRect bounds = text.getLocalBounds();
-        text.setOrigin(
-            bounds.left + bounds.width / 2.0f,
-            bounds.top + bounds.height / 2.0f
-        );
-        text.setPosition(centerX, y);
-        window.draw(text);
-    };
+                for (int i = 2; i >= 0; i--)
+                {
+                    sf::Sprite deckCard(deckTexture);
 
-    // Opponent portrait.
-    sf::CircleShape opponentPortrait(radius);
-    opponentPortrait.setPosition(centerX - radius, 18.0f * scale);
-    opponentPortrait.setFillColor(sf::Color(65, 65, 85));
-    opponentPortrait.setOutlineThickness(4.0f * scale);
-    opponentPortrait.setOutlineColor(
-        directAttackTarget ? sf::Color::Red :
-        player1Turn ? sf::Color(100, 100, 100)
-                    : sf::Color::Yellow
-    );
-    window.draw(opponentPortrait);
+                    deckCard.setScale(
+                        cardWidth / deckTexture.getSize().x,
+                        cardHeight / deckTexture.getSize().y
+                    );
 
-    drawCenteredText("PLAYER 2", fontSize, 112.0f * scale);
-    drawCenteredText(
-        "HP: " + std::to_string(player2Life),
-        fontSize,
-        136.0f * scale
-    );
+                    deckCard.setPosition(
+                        width * 0.865f + i * 5 * scale,
+                        y - i * 5 * scale
+                    );
 
-    sf::Text opponentMana;
-    opponentMana.setFont(m_Font);
-    opponentMana.setCharacterSize(fontSize);
-    opponentMana.setFillColor(sf::Color::White);
-    opponentMana.setString("M " + std::to_string(player2Mana));
+                    window.draw(deckCard);
+                }
 
-    sf::FloatRect opponentManaBounds = opponentMana.getLocalBounds();
-    opponentMana.setOrigin(
-        opponentManaBounds.left + opponentManaBounds.width / 2.0f,
-        opponentManaBounds.top + opponentManaBounds.height / 2.0f
-    );
-    opponentMana.setPosition(centerX, 18.0f * scale + radius);
-    window.draw(opponentMana);
+                drawText(std::to_string(count) + " CARDS",
+                    width * 0.898f,
+                    y + cardHeight + 20 * scale,
+                    20 * scale);
+            };
 
-    // Player portrait.
-    sf::CircleShape playerPortrait(radius);
-    playerPortrait.setPosition(
-        centerX - radius,
-        height - radius * 2.0f - 18.0f * scale
-    );
-    playerPortrait.setFillColor(sf::Color(65, 85, 65));
-    playerPortrait.setOutlineThickness(4.0f * scale);
-    playerPortrait.setOutlineColor(
-        player1Turn ? sf::Color::Yellow
-                    : sf::Color(100, 100, 100)
-    );
-    window.draw(playerPortrait);
-
-    drawCenteredText(
-        "PLAYER 1",
-        fontSize,
-        height - 165.0f * scale
-    );
-    drawCenteredText(
-        "HP: " + std::to_string(player1Life),
-        fontSize,
-        height - 140.0f * scale
-    );
-
-    sf::Text playerMana;
-    playerMana.setFont(m_Font);
-    playerMana.setCharacterSize(fontSize);
-    playerMana.setFillColor(sf::Color::White);
-    playerMana.setString("M " + std::to_string(player1Mana));
-
-    sf::FloatRect playerManaBounds = playerMana.getLocalBounds();
-    playerMana.setOrigin(
-        playerManaBounds.left + playerManaBounds.width / 2.0f,
-        playerManaBounds.top + playerManaBounds.height / 2.0f
-    );
-    playerMana.setPosition(
-        centerX,
-        height - radius - 18.0f * scale
-    );
-    window.draw(playerMana);
+        drawDeck(height * 0.13f, player2DeckCount);
+        drawDeck(height * 0.71f, player1DeckCount);
+    }
 }

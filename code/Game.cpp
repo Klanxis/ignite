@@ -531,19 +531,22 @@ void Game::drawHand(bool opponentHand)
     float height = static_cast<float>(m_Window.getSize().y);
     float centerX = width / 2.0f;
 
-    const float cardWidth = 180.0f * scale;
-    const float cardHeight = 250.0f * scale;
+    const float cardWidth = 150.0f * scale;
+    const float cardHeight = 210.0f * scale;
 
     // Outer cards are low, inner cards are higher,
     // and the centre card is fully visible.
     const float xOffsets[] = {
-    -320.0f, -160.0f, 0.0f, 160.0f, 320.0f };
+    -330.0f, -165.0f, 0.0f, 165.0f, 330.0f
+    };
 
     const float bottomOffsets[] = {
-    180.0f, 230.0f, 450.0f, 230.0f, 180.0f };
+    245.0f, 260.0f, 275.0f, 260.0f, 245.0f
+    };
 
     const float topOffsets[] = {
-        0.0f, 40.0f, 200.0f, 40.0f, 0.0f};
+        45.0f, 55.0f, 65.0f, 55.0f, 45.0f
+    };
 
     int startIndex = opponentHand ? 0 : m_HandPosition;
 
@@ -594,9 +597,30 @@ void Game::drawHand(bool opponentHand)
 
         m_Window.draw(cardShape);
 
+		// Draw the card face or back depending on whose hand it is
         if (!opponentHand)
         {
             cards[cardIndex].draw(m_Window, x, y, cardWidth, cardHeight);
+        }
+        else
+        {
+            static sf::Texture backTexture;
+            static bool backLoaded =
+                backTexture.loadFromFile("assets/card_back.png");
+
+            if (backLoaded)
+            {
+                sf::Sprite backSprite(backTexture);
+
+                backSprite.setPosition(x, y);
+
+                backSprite.setScale(
+                    cardWidth / backTexture.getSize().x,
+                    cardHeight / backTexture.getSize().y
+                );
+
+                m_Window.draw(backSprite);
+            }
         }
 
        
@@ -666,6 +690,26 @@ void Game::render()
     {
         m_Window.clear(sf::Color(30, 80, 30));
 
+		// Draw the battle background image
+        static sf::Texture backgroundTexture;
+        static bool backgroundLoaded =
+            backgroundTexture.loadFromFile("assets/battle_background.png");
+
+        if (backgroundLoaded)
+        {
+            sf::Sprite backgroundSprite(backgroundTexture);
+
+            backgroundSprite.setScale(
+                static_cast<float>(m_Window.getSize().x) /
+                backgroundTexture.getSize().x,
+
+                static_cast<float>(m_Window.getSize().y) /
+                backgroundTexture.getSize().y
+            );
+
+            m_Window.draw(backgroundSprite);
+        }
+
         float scale = getScale();
         float height = static_cast<float>(m_Window.getSize().y);
 
@@ -681,7 +725,7 @@ void Game::render()
         m_Battle.getPlayer2().getBoard().draw(
             m_Window,
             scale,
-            460.0f * scale,
+            310.0f * scale,
             -1,
             selectedEnemyCard);
         // Player's board and hand.
@@ -706,7 +750,7 @@ void Game::render()
         m_Battle.getPlayer1().getBoard().draw(
             m_Window,
             scale,
-            610.0f * scale,
+            675.0f * scale,
             selectedBoardCard,
             attackingBoardCard);
 
@@ -721,7 +765,10 @@ void Game::render()
             m_Battle.getPlayer2Mana(),
             m_Battle.getTurn() == Battle::Turn::Player1,
             scale,
-            m_CombatState == CombatState::Attacking && m_TargetPlayer);
+            m_CombatState == CombatState::Attacking && m_TargetPlayer,
+            static_cast<int>(m_Battle.getPlayer1().getDeck().getCards().size()),
+            static_cast<int>(m_Battle.getPlayer2().getDeck().getCards().size())
+        );
 
         // Debug display: active AI difficulty
         sf::Text aiText;
@@ -768,28 +815,53 @@ void Game::render()
         // Victory/Defeat message
         if (m_Battle.isGameOver())
         {
-            sf::Text gameOverText;
-            gameOverText.setFont(m_CardFont);
-            gameOverText.setCharacterSize(
-                std::max(28u, static_cast<unsigned int>(64.0f * scale)));
-            gameOverText.setFillColor(sf::Color::White);
+            float width = static_cast<float>(m_Window.getSize().x);
+            float height = static_cast<float>(m_Window.getSize().y);
+
+            sf::RectangleShape overlay(sf::Vector2f(width, height));
+            overlay.setFillColor(sf::Color(0, 0, 0, 150));
+            m_Window.draw(overlay);
+
+            static sf::Texture resultTexture;
+            static bool resultLoaded =
+                resultTexture.loadFromFile("assets/WinLoose.png");
+
+            if (resultLoaded)
+            {
+                sf::Sprite parchment(resultTexture);
+
+                parchment.setScale(
+                    width / resultTexture.getSize().x,
+                    height / resultTexture.getSize().y
+                );
+
+                m_Window.draw(parchment);
+            }
+
+            sf::Text resultText;
+            resultText.setFont(m_CardFont);
+            resultText.setCharacterSize(72 * scale);
+            resultText.setStyle(sf::Text::Bold);
+            resultText.setFillColor(sf::Color(65, 30, 15));
 
             if (m_Battle.getPlayer2().getLife() <= 0)
-            {
-                gameOverText.setString("PLAYER WINS!");
-            }
+                resultText.setString("VICTORY!");
             else
-            {
-                gameOverText.setString("Enemy WINS.");
-            }
+                resultText.setString("DEFEAT!");
 
-            sf::FloatRect bounds = gameOverText.getLocalBounds();
+            sf::FloatRect bounds = resultText.getLocalBounds();
 
-            gameOverText.setPosition(
-                (m_Window.getSize().x - bounds.width) / 2.0f,
-                (m_Window.getSize().y - bounds.height) / 2.0f);
+            resultText.setOrigin(
+                bounds.left + bounds.width / 2,
+                bounds.top + bounds.height / 2
+            );
 
-            m_Window.draw(gameOverText);
+            resultText.setPosition(
+                width * 0.48f,
+                height * 0.50f
+            );
+
+            m_Window.draw(resultText);
         }
 
         // Draw the inspection panel on top of the game

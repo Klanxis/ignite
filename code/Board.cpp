@@ -1,5 +1,6 @@
 #include "Board.h"
 #include <string>
+#include <algorithm>
 
 Board::Board()
 {
@@ -56,9 +57,17 @@ void Board::draw(
     if (m_Slots.empty())
         return;
 
-    float cardWidth = 100.0f * scale;
-    float cardHeight = 140.0f * scale;
-    float spacing = 10.0f * scale;
+    float availableWidth = window.getSize().x * 0.62f;
+    float count = static_cast<float>(m_Slots.size());
+
+    float spacing = 30.0f * scale;
+
+    float cardWidth = std::min(
+        160.0f * scale,
+        availableWidth / count - spacing
+    );
+
+    float cardHeight = cardWidth * 1.4f;
 
     float totalWidth =
         m_Slots.size() * cardWidth +

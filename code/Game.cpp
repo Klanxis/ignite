@@ -28,6 +28,30 @@ Game::Game()
     m_CardFont.loadFromFile("fonts/NewYork.ttf");
 }
 
+// Reset the battle state to its initial configuration
+void Game::resetBattle()
+{
+    m_Battle = Battle();
+    m_AI = AI();
+
+    m_Battle.getPlayer1().buildTestDeck(m_CardDatabase);
+    m_Battle.getPlayer2().buildTestDeck(m_CardDatabase);
+
+    m_HandPosition = 0;
+    m_selectedCard = 2;
+    m_SelectionArea = SelectionArea::Hand;
+    m_SelectedBoardCard = -1;
+
+    m_CombatState = CombatState::Passive;
+    m_AttackingCard = -1;
+    m_TargetCard = -1;
+    m_TargetPlayer = false;
+
+    m_InspectingCard = false;
+    m_ShowSurrenderMenu = false;
+    m_SelectedSurrenderOption = 0;
+}
+
 float Game::getScale() const
 {
     float scaleX =
@@ -66,13 +90,105 @@ void Game::processEvents()
         {
             continue;
         }
-
-        if (event.key.code == sf::Keyboard::Escape)
+		// Handle Escape key for various states
+        if (event.key.code == sf::Keyboard::Escape) 
         {
-            m_Window.close();
+            if (m_State == State::Battle)
+            {
+                m_ShowSurrenderMenu = !m_ShowSurrenderMenu;
+                m_SelectedSurrenderOption = 0;
+            }
+            else if (m_State == State::DeckBuilder ||
+                m_State == State::HowToPlay ||
+                m_State == State::WorldMap)
+            {
+                m_State = State::MainMenu;
+            }
+            else if (m_State == State::MainMenu)
+            {
+                m_Window.close();
+            }
+
             continue;
         }
 
+		// Menu navigation
+        if (m_State == State::MainMenu)
+        {
+            if (event.key.code == sf::Keyboard::Down ||
+                event.key.code == sf::Keyboard::S)
+            {
+                m_SelectedMenuOption++;
+
+                if (m_SelectedMenuOption > 3)
+                    m_SelectedMenuOption = 0;
+            }
+
+            if (event.key.code == sf::Keyboard::Up ||
+                event.key.code == sf::Keyboard::W)
+            {
+                m_SelectedMenuOption--;
+
+                if (m_SelectedMenuOption < 0)
+                    m_SelectedMenuOption = 3;
+            }
+        }
+
+		// Handle menu selection
+        if (m_State == State::MainMenu &&
+            event.key.code == sf::Keyboard::Enter)
+        {
+            switch (m_SelectedMenuOption)
+            {
+            case 0:
+                resetBattle();
+                m_State = State::Battle;
+                break;
+
+            case 1:
+                // Deck Builder
+                m_State = State::DeckBuilder;
+                break;
+         
+            case 2:
+				m_State = State::HowToPlay; // How to Play
+                break;
+
+            case 3:
+                m_Window.close();
+                break;
+            }
+
+            continue;
+        }
+
+		// Handle surrender menu navigation and selection
+        if (m_State == State::Battle && m_ShowSurrenderMenu)
+        {
+            if (event.key.code == sf::Keyboard::W ||
+                event.key.code == sf::Keyboard::Up ||
+                event.key.code == sf::Keyboard::S ||
+                event.key.code == sf::Keyboard::Down)
+            {
+                m_SelectedSurrenderOption = 1 - m_SelectedSurrenderOption;
+            }
+
+            if (event.key.code == sf::Keyboard::E ||
+                event.key.code == sf::Keyboard::Enter ||
+                event.key.code == sf::Keyboard::M)
+            {
+                if (m_SelectedSurrenderOption == 1)
+                {
+                    m_State = State::MainMenu;
+                }
+
+                m_ShowSurrenderMenu = false;
+            }
+
+            continue;
+        }
+
+		// Debug: switch to battle state
         if (event.key.code == sf::Keyboard::B)
         {
             m_State = State::Battle;
@@ -143,9 +259,23 @@ void Game::processEvents()
         {
             continue;
         }
+        // Cancel the current attack
+        if (event.key.code == sf::Keyboard::X)
+        {
+            if (m_CombatState == CombatState::Attacking)
+            {
+                m_CombatState = CombatState::Passive;
+                m_AttackingCard = -1;
+                m_TargetCard = -1;
+                m_TargetPlayer = false;
+            }
 
+            continue;
+        }
         // Universal action key
-        if (event.key.code == sf::Keyboard::M)
+        if (event.key.code == sf::Keyboard::M ||
+            event.key.code == sf::Keyboard::E ||
+            event.key.code == sf::Keyboard::Enter)
         {
             if (m_CombatState == CombatState::Attacking)
             {
@@ -163,19 +293,22 @@ void Game::processEvents()
             continue;
         }
 
-        if (event.key.code == sf::Keyboard::Right)
+        if (event.key.code == sf::Keyboard::Right ||
+            event.key.code == sf::Keyboard::D)
         {
             moveSelection(1);
             continue;
         }
 
-        if (event.key.code == sf::Keyboard::Left)
+        if (event.key.code == sf::Keyboard::Left ||
+            event.key.code == sf::Keyboard::A)
         {
             moveSelection(-1);
             continue;
         }
 
-        if (event.key.code == sf::Keyboard::Up)
+        if (event.key.code == sf::Keyboard::Up ||
+            event.key.code == sf::Keyboard::W)
         {
             if (m_CombatState == CombatState::Attacking)
             {
@@ -202,8 +335,8 @@ void Game::processEvents()
 
             continue;
         }
-
-        if (event.key.code == sf::Keyboard::Down)
+        if (event.key.code == sf::Keyboard::Up ||
+            event.key.code == sf::Keyboard::W)
         {
             if (m_CombatState == CombatState::Attacking)
             {
@@ -479,6 +612,11 @@ Card *Game::getSelectedCard()
 
 void Game::update()
 {
+    if (m_ShowSurrenderMenu)
+    {
+        return;
+    }
+
     if (m_State != State::Battle)
     {
         return;
@@ -677,6 +815,86 @@ void Game::render()
     if (m_State == State::MainMenu)
     {
         m_Window.clear(sf::Color(30, 30, 30));
+
+        static sf::Texture menuTexture;
+        static bool menuLoaded =
+            menuTexture.loadFromFile("assets/Menu.png");
+
+        if (menuLoaded)
+        {
+            sf::Sprite menuBackground(menuTexture);
+
+            menuBackground.setScale(
+                static_cast<float>(m_Window.getSize().x) /
+                menuTexture.getSize().x,
+
+                static_cast<float>(m_Window.getSize().y) /
+                menuTexture.getSize().y
+            );
+
+            m_Window.draw(menuBackground);
+
+            static sf::Texture buttonTexture;
+            static bool buttonLoaded =
+                buttonTexture.loadFromFile("assets/menu_button.png");
+
+            float width = static_cast<float>(m_Window.getSize().x);
+            float height = static_cast<float>(m_Window.getSize().y);
+
+            if (buttonLoaded)
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    sf::Sprite button(buttonTexture);
+
+                    button.setScale(
+                        width / buttonTexture.getSize().x,
+                        height / buttonTexture.getSize().y
+                    );
+
+                    button.setPosition(0, height * 0.123f * i);
+
+                    if (i == m_SelectedMenuOption)
+                    {
+                        button.setColor(sf::Color(255, 210, 130));
+                    }
+                    else
+                    {
+                        button.setColor(sf::Color(180, 180, 180));
+                    }
+
+                    m_Window.draw(button);
+
+                    const std::string menuOptions[] = {
+                            "PLAY",
+                            "DECK BUILDER",
+                            "HOW TO PLAY",
+                            "EXIT"
+                    };
+
+                    sf::Text buttonText;
+                    buttonText.setFont(m_CardFont);
+                    buttonText.setString(menuOptions[i]);
+                    buttonText.setCharacterSize(38 * getScale());
+                    buttonText.setStyle(sf::Text::Bold);
+                    buttonText.setFillColor(sf::Color(255, 235, 205));
+
+                    sf::FloatRect bounds = buttonText.getLocalBounds();
+
+                    buttonText.setOrigin(
+                        bounds.left + bounds.width / 2,
+                        bounds.top + bounds.height / 2
+                    );
+
+                    buttonText.setPosition(
+                        width * 0.5f,
+                        height * (0.509f + 0.123f * i)
+                    );
+
+                    m_Window.draw(buttonText);
+                }
+            }
+        }
     }
     else if (m_State == State::WorldMap)
     {
@@ -684,7 +902,53 @@ void Game::render()
     }
     else if (m_State == State::DeckBuilder)
     {
-        m_Window.clear(sf::Color(80, 30, 30));
+        m_Window.clear(sf::Color(45, 30, 20));
+
+        sf::Text title;
+        title.setFont(m_CardFont);
+        title.setString("DECK BUILDER");
+        title.setCharacterSize(50 * getScale());
+        title.setStyle(sf::Text::Bold);
+        title.setFillColor(sf::Color(255, 235, 205));
+
+        sf::FloatRect bounds = title.getLocalBounds();
+
+        title.setOrigin(
+            bounds.left + bounds.width / 2,
+            bounds.top + bounds.height / 2
+        );
+
+        title.setPosition(
+            m_Window.getSize().x * 0.5f,
+            m_Window.getSize().y * 0.08f
+        );
+
+        m_Window.draw(title);
+    }
+    else if (m_State == State::HowToPlay)
+    {
+        m_Window.clear(sf::Color(45, 30, 20));
+
+        sf::Text instructions;
+        instructions.setFont(m_CardFont);
+        instructions.setCharacterSize(35 * getScale());
+        instructions.setFillColor(sf::Color(255, 235, 205));
+
+        instructions.setString(
+            "HOW TO PLAY\n\n"
+            "Arrow Keys - Select cards\n"
+            "M - Play card / Attack\n"
+            "I - Inspect card\n"
+            "SPACE - End turn\n\n"
+            "Reduce your opponent to 0 HP to win."
+        );
+
+        instructions.setPosition(
+            m_Window.getSize().x * 0.25f,
+            m_Window.getSize().y * 0.25f
+        );
+
+        m_Window.draw(instructions);
     }
     else if (m_State == State::Battle)
     {
@@ -868,6 +1132,49 @@ void Game::render()
         if (m_InspectingCard)
         {
             drawCardInspection();
+        }
+    }
+
+	//temporary surrender menu overlay
+    if (m_State == State::Battle && m_ShowSurrenderMenu)
+    {
+        float width = m_Window.getSize().x;
+        float height = m_Window.getSize().y;
+
+        sf::RectangleShape overlay(sf::Vector2f(width, height));
+        overlay.setFillColor(sf::Color(0, 0, 0, 170));
+        m_Window.draw(overlay);
+
+        sf::Text text;
+        text.setFont(m_CardFont);
+        text.setCharacterSize(40 * getScale());
+
+        std::string options[] = {
+            "CONTINUE BATTLE",
+            "GIVE UP"
+        };
+
+        for (int i = 0; i < 2; i++)
+        {
+            text.setString(options[i]);
+
+            text.setFillColor(m_SelectedSurrenderOption == i
+                ? sf::Color(255, 210, 100)
+                : sf::Color::White);
+
+            sf::FloatRect bounds = text.getLocalBounds();
+
+            text.setOrigin(
+                bounds.left + bounds.width / 2,
+                bounds.top + bounds.height / 2
+            );
+
+            text.setPosition(
+                width * 0.5f,
+                height * (0.46f + i * 0.08f)
+            );
+
+            m_Window.draw(text);
         }
     }
 

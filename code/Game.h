@@ -17,8 +17,9 @@ private:
     enum class State
     {
         MainMenu,
-        WorldMap,
+        WorldMap,      
         DeckBuilder,
+        HowToPlay,
         Battle
     };
 	//Card selection area: Hand or Board
@@ -39,6 +40,9 @@ private:
 	SelectionArea m_SelectionArea;
 	int m_SelectedBoardCard;
     State m_State;
+	int m_SelectedMenuOption = 0; // 0: Start Game, 1: Deck Builder, 2: Exit
+	bool m_ShowSurrenderMenu = false;// Flag to show the surrender menu
+	int m_SelectedSurrenderOption = 0;// 0: Yes, 1: No
     CombatState m_CombatState;
 	int m_AttackingCard;
 	int m_TargetCard;
@@ -65,6 +69,7 @@ private:
     void drawHand(bool opponentHand);
     void startAttack();
     void confirmAttack();
+    void resetBattle();
 
 public:
     Game();

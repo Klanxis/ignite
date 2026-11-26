@@ -60,14 +60,18 @@ void Board::draw(
     float availableWidth = window.getSize().x * 0.62f;
     float count = static_cast<float>(m_Slots.size());
 
+    float cardWidth = 160.0f * scale;
+    float cardHeight = 224.0f * scale;
+
     float spacing = 30.0f * scale;
 
-    float cardWidth = std::min(
-        160.0f * scale,
-        availableWidth / count - spacing
-    );
-
-    float cardHeight = cardWidth * 1.4f;
+    if (count > 1)
+    {
+        spacing = std::min(
+            spacing,
+            (availableWidth - count * cardWidth) / (count - 1)
+        );
+    }
 
     float totalWidth =
         m_Slots.size() * cardWidth +

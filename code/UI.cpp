@@ -163,17 +163,30 @@ void UI::draw(
     drawText("CONTROLS",
         width * 0.895f, height * 0.465f, 18 * scale);
 
+    drawText("WASD",
+        width * 0.874f, height * 0.500f, 13 * scale);
     drawText("Select",
         width * 0.912f, height * 0.500f, 15 * scale);
 
+    drawText("E",
+        width * 0.874f, height * 0.531f, 16 * scale);
     drawText("Play/Hit",
         width * 0.912f, height * 0.531f, 15 * scale);
 
-    drawText("Inspect",
+    drawText("X",
+        width * 0.874f, height * 0.562f, 16 * scale);
+    drawText("Cancel",
         width * 0.912f, height * 0.562f, 15 * scale);
 
-    drawText("End Turn",
+    drawText("I",
+        width * 0.874f, height * 0.592f, 16 * scale);
+    drawText("Inspect",
         width * 0.912f, height * 0.592f, 15 * scale);
+
+    drawText("SPACE",
+        width * 0.874f, height * 0.624f, 12 * scale);
+    drawText("End Turn",
+        width * 0.912f, height * 0.624f, 15 * scale);
 
     static sf::Texture deckTexture;
     static bool deckLoaded =

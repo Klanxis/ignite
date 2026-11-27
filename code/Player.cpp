@@ -7,9 +7,14 @@ Player::Player()
 
 void Player::takeDamage(int amount)
 {
+    // Apply damage without allowing negative health
     m_Life -= amount;
-}
 
+    if (m_Life < 0)
+    {
+        m_Life = 0;
+    }
+}
 Deck &Player::getDeck()
 {
     return m_Deck;

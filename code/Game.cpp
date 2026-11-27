@@ -330,9 +330,15 @@ void Game::processEvents()
                         }
 
                         file.close();
-                    }
 
-                    m_DeckMessage = "Deck saved!";
+                        // Confirm that the deck was saved
+                        m_DeckMessage = "Deck saved!";
+                    }
+                    else
+                    {
+                        // Display an error if the save file could not be opened
+                        m_DeckMessage = "Failed to save deck!";
+                    }                   
                 }
                 else
                 {
@@ -428,19 +434,17 @@ void Game::processEvents()
         if (m_InspectingCard)
         {
             continue;
-        }
+        }      
 
-        // Debug difficulty switching
-        if (event.key.code == sf::Keyboard::F3)
-        {
-            m_AI.nextDifficulty();
-            continue;
-        }
-
-
-        // No gameplay actions after victory
+        // Handle controls after victory or defeat
         if (m_Battle.isGameOver())
         {
+            // Return to level selection
+            if (event.key.code == sf::Keyboard::Enter)
+            {
+                m_State = State::WorldMap;
+            }
+
             continue;
         }
 
@@ -537,8 +541,9 @@ void Game::processEvents()
 
             continue;
         }
-        if (event.key.code == sf::Keyboard::Up ||
-            event.key.code == sf::Keyboard::W)
+        // Return to the hand or target the enemy board
+        if (event.key.code == sf::Keyboard::Down ||
+            event.key.code == sf::Keyboard::S)
         {
             if (m_CombatState == CombatState::Attacking)
             {
@@ -1415,6 +1420,12 @@ void Game::render()
 
         drawDeckText("ESC - BACK", 0.187f, 0.898f, 34);
 
+        // Display the deck builder keyboard controls
+        drawDeckText(
+            "WASD - Navigate   |   E - Add   |   X - Remove",
+            0.50f, 0.898f, 28
+        );
+
         // Set the card grid dimensions
         int columns = 5;
         int rows = 3;
@@ -1725,6 +1736,23 @@ void Game::render()
                 width * 0.48f,
                 height * 0.50f
             );
+
+            m_Window.draw(resultText);
+
+            // Display the instruction to return to level selection
+            resultText.setString("PRESS ENTER TO CONTINUE");
+            resultText.setCharacterSize(24 * scale);
+
+            // Centre the instruction text
+            sf::FloatRect continueBounds = resultText.getLocalBounds();
+
+            resultText.setOrigin(
+                continueBounds.left + continueBounds.width / 2,
+                continueBounds.top + continueBounds.height / 2
+            );
+
+            // Position the instruction 
+            resultText.setPosition(width * 0.50f, height * 0.55f);
 
             m_Window.draw(resultText);
         }

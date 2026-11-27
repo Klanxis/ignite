@@ -1,19 +1,50 @@
 ﻿  Game.cpp
-C:\ignite\code\Game.cpp(878,52): warning C4244: 'argument': conversion from 'float' to 'unsigned int', possible loss of data
-C:\ignite\code\Game.cpp(910,35): warning C4244: 'argument': conversion from 'float' to 'unsigned int', possible loss of data
-C:\ignite\code\Game.cpp(934,42): warning C4244: 'argument': conversion from 'float' to 'unsigned int', possible loss of data
-C:\ignite\code\Game.cpp(1107,44): warning C4244: 'argument': conversion from 'float' to 'unsigned int', possible loss of data
-C:\ignite\code\Game.cpp(1141,21): warning C4244: 'initializing': conversion from 'T' to 'float', possible loss of data
-C:\ignite\code\Game.cpp(1141,21): warning C4244:         with
-C:\ignite\code\Game.cpp(1141,21): warning C4244:         [
-C:\ignite\code\Game.cpp(1141,21): warning C4244:             T=unsigned int
-C:\ignite\code\Game.cpp(1141,21): warning C4244:         ]
-C:\ignite\code\Game.cpp(1142,22): warning C4244: 'initializing': conversion from 'T' to 'float', possible loss of data
-C:\ignite\code\Game.cpp(1142,22): warning C4244:         with
-C:\ignite\code\Game.cpp(1142,22): warning C4244:         [
-C:\ignite\code\Game.cpp(1142,22): warning C4244:             T=unsigned int
-C:\ignite\code\Game.cpp(1142,22): warning C4244:         ]
-C:\ignite\code\Game.cpp(1150,34): warning C4244: 'argument': conversion from 'float' to 'unsigned int', possible loss of data
-  main.cpp
-  Generating Code...
+C:\ignite\code\Game.cpp(1106,52): warning C4244: 'argument': conversion from 'float' to 'unsigned int', possible loss of data
+C:\ignite\code\Game.cpp(1153,30): warning C4244: 'initializing': conversion from 'T' to 'float', possible loss of data
+C:\ignite\code\Game.cpp(1153,30): warning C4244:         with
+C:\ignite\code\Game.cpp(1153,30): warning C4244:         [
+C:\ignite\code\Game.cpp(1153,30): warning C4244:             T=unsigned int
+C:\ignite\code\Game.cpp(1153,30): warning C4244:         ]
+C:\ignite\code\Game.cpp(1154,31): warning C4244: 'initializing': conversion from 'T' to 'float', possible loss of data
+C:\ignite\code\Game.cpp(1154,31): warning C4244:         with
+C:\ignite\code\Game.cpp(1154,31): warning C4244:         [
+C:\ignite\code\Game.cpp(1154,31): warning C4244:             T=unsigned int
+C:\ignite\code\Game.cpp(1154,31): warning C4244:         ]
+C:\ignite\code\Game.cpp(1208,48): warning C4244: 'argument': conversion from 'float' to 'unsigned int', possible loss of data
+C:\ignite\code\Game.cpp(1318,35): warning C4244: 'argument': conversion from 'float' to 'unsigned int', possible loss of data
+C:\ignite\code\Game.cpp(1346,21): warning C4244: 'initializing': conversion from 'T' to 'float', possible loss of data
+C:\ignite\code\Game.cpp(1346,21): warning C4244:         with
+C:\ignite\code\Game.cpp(1346,21): warning C4244:         [
+C:\ignite\code\Game.cpp(1346,21): warning C4244:             T=unsigned int
+C:\ignite\code\Game.cpp(1346,21): warning C4244:         ]
+C:\ignite\code\Game.cpp(1347,22): warning C4244: 'initializing': conversion from 'T' to 'float', possible loss of data
+C:\ignite\code\Game.cpp(1347,22): warning C4244:         with
+C:\ignite\code\Game.cpp(1347,22): warning C4244:         [
+C:\ignite\code\Game.cpp(1347,22): warning C4244:             T=unsigned int
+C:\ignite\code\Game.cpp(1347,22): warning C4244:         ]
+C:\ignite\code\Game.cpp(1375,44): warning C4244: 'argument': conversion from 'float' to 'unsigned int', possible loss of data
+C:\ignite\code\Game.cpp(1498,21): warning C4244: 'initializing': conversion from 'T' to 'float', possible loss of data
+C:\ignite\code\Game.cpp(1498,21): warning C4244:         with
+C:\ignite\code\Game.cpp(1498,21): warning C4244:         [
+C:\ignite\code\Game.cpp(1498,21): warning C4244:             T=unsigned int
+C:\ignite\code\Game.cpp(1498,21): warning C4244:         ]
+C:\ignite\code\Game.cpp(1499,22): warning C4244: 'initializing': conversion from 'T' to 'float', possible loss of data
+C:\ignite\code\Game.cpp(1499,22): warning C4244:         with
+C:\ignite\code\Game.cpp(1499,22): warning C4244:         [
+C:\ignite\code\Game.cpp(1499,22): warning C4244:             T=unsigned int
+C:\ignite\code\Game.cpp(1499,22): warning C4244:         ]
+C:\ignite\code\Game.cpp(1507,44): warning C4244: 'argument': conversion from 'float' to 'unsigned int', possible loss of data
+C:\ignite\code\Game.cpp(1719,44): warning C4244: 'argument': conversion from 'float' to 'unsigned int', possible loss of data
+C:\ignite\code\Game.cpp(1744,44): warning C4244: 'argument': conversion from 'float' to 'unsigned int', possible loss of data
+C:\ignite\code\Game.cpp(1770,21): warning C4244: 'initializing': conversion from 'T' to 'float', possible loss of data
+C:\ignite\code\Game.cpp(1770,21): warning C4244:         with
+C:\ignite\code\Game.cpp(1770,21): warning C4244:         [
+C:\ignite\code\Game.cpp(1770,21): warning C4244:             T=unsigned int
+C:\ignite\code\Game.cpp(1770,21): warning C4244:         ]
+C:\ignite\code\Game.cpp(1771,22): warning C4244: 'initializing': conversion from 'T' to 'float', possible loss of data
+C:\ignite\code\Game.cpp(1771,22): warning C4244:         with
+C:\ignite\code\Game.cpp(1771,22): warning C4244:         [
+C:\ignite\code\Game.cpp(1771,22): warning C4244:             T=unsigned int
+C:\ignite\code\Game.cpp(1771,22): warning C4244:         ]
+C:\ignite\code\Game.cpp(1779,34): warning C4244: 'argument': conversion from 'float' to 'unsigned int', possible loss of data
   SFML-24-x64-2dgd1.vcxproj -> C:\ignite\SFML-24-x64-2dgd1\x64\Debug\SFML-24-x64-2dgd1.exe

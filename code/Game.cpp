@@ -1,6 +1,7 @@
 #include "Game.h"
 #include <algorithm>
-#include <string>
+#include <string> 
+#include <fstream> // File reading and writing
 
 Game::Game()
     : m_HandPosition(0),
@@ -22,6 +23,58 @@ Game::Game()
 
     m_CardDatabase.loadFromFile("data/cards.txt");
 
+    // Load the player's saved level progress
+    std::ifstream progressFile("level_progress.txt");
+
+    if (progressFile.is_open())
+    {
+        int savedLevel;
+
+        // Read and validate the saved level
+        if (progressFile >> savedLevel)
+        {
+            if (savedLevel >= 1 && savedLevel <= 3)
+            {
+                m_UnlockedLevel = savedLevel;
+            }
+        }
+
+        progressFile.close();
+    }
+
+    // Load the previously saved custom deck
+    std::ifstream file("saved_deck.txt");
+
+    if (file.is_open())
+    {
+        int index;
+
+        // Read and validate each saved card index
+        while (file >> index)
+        {
+            if (index >= 0 &&
+                index < m_CardDatabase.getCardCount() &&
+                m_SavedDeck.size() < 30)
+            {
+                m_SavedDeck.push_back(index);
+            }
+        }
+
+        file.close();
+
+        // Restore the deck if it contains 30 cards
+        if (m_SavedDeck.size() == 30)
+        {
+            m_CustomDeck = m_SavedDeck;
+            m_DeckMessage = "Saved deck loaded!";
+        }
+        else
+        {
+            // Discard incomplete saved decks from memory
+            m_SavedDeck.clear();
+        }
+    }
+
     m_Battle.getPlayer1().buildTestDeck(m_CardDatabase);
     m_Battle.getPlayer2().buildTestDeck(m_CardDatabase);
 
@@ -34,7 +87,23 @@ void Game::resetBattle()
     m_Battle = Battle();
     m_AI = AI();
 
-    m_Battle.getPlayer1().buildTestDeck(m_CardDatabase);
+    // Use the saved custom deck if it is complete
+    if (m_SavedDeck.size() == 30)
+    {
+        // Add each selected card to the player's deck
+        for (int index : m_SavedDeck)
+        {
+            m_Battle.getPlayer1().getDeck().addCard(
+                m_CardDatabase.getCard(index)
+            );
+        }
+    }
+    else
+    {
+        // Use the default deck if no custom deck is saved
+        m_Battle.getPlayer1().buildTestDeck(m_CardDatabase);
+    }
+
     m_Battle.getPlayer2().buildTestDeck(m_CardDatabase);
 
     m_HandPosition = 0;
@@ -141,8 +210,9 @@ void Game::processEvents()
             switch (m_SelectedMenuOption)
             {
             case 0:
-                resetBattle();
-                m_State = State::Battle;
+                // Open the level selection screen
+                m_SelectedLevel = 0;
+                m_State = State::WorldMap;
                 break;
 
             case 1:
@@ -183,6 +253,138 @@ void Game::processEvents()
                 }
 
                 m_ShowSurrenderMenu = false;
+            }
+
+            continue;
+        }
+
+        // Handle deck builder controls
+        if (m_State == State::DeckBuilder)
+        {
+            int count = m_CardDatabase.getCardCount();
+
+            if (count == 0)
+                continue;
+
+            // Move between cards
+            if (event.key.code == sf::Keyboard::D)
+                m_SelectedDeckCard++;
+
+            if (event.key.code == sf::Keyboard::A)
+                m_SelectedDeckCard--;
+
+            if (event.key.code == sf::Keyboard::W)
+                m_SelectedDeckCard -= 5;
+
+            if (event.key.code == sf::Keyboard::S)
+                m_SelectedDeckCard += 5;
+
+            // Keep selection within the collection
+            m_SelectedDeckCard = std::max(
+                0, std::min(m_SelectedDeckCard, count - 1)
+            );
+
+            // Add the selected card using E
+            if (event.key.code == sf::Keyboard::E)
+            {
+                // Limit the deck to 30 unique cards
+                if (m_CustomDeck.size() < 30 &&
+                    std::find(m_CustomDeck.begin(),
+                        m_CustomDeck.end(),
+                        m_SelectedDeckCard) == m_CustomDeck.end())
+                {
+                    m_CustomDeck.push_back(m_SelectedDeckCard);
+                }
+            }
+
+            // Remove the selected card using X
+            if (event.key.code == sf::Keyboard::X)
+            {
+                auto it = std::find(m_CustomDeck.begin(),
+                    m_CustomDeck.end(),
+                    m_SelectedDeckCard);
+
+                if (it != m_CustomDeck.end())
+                {
+                    m_CustomDeck.erase(it);
+                }
+            }
+
+            // Save the deck using Enter
+            if (event.key.code == sf::Keyboard::Enter)
+            {
+                // A complete deck must contain 30 cards
+                if (m_CustomDeck.size() == 30)
+                {
+                    m_SavedDeck = m_CustomDeck;
+
+                    // Save the selected card indices to a file
+                    std::ofstream file("saved_deck.txt");
+
+                    if (file.is_open())
+                    {
+                        // Write each card index on a separate line
+                        for (int index : m_SavedDeck)
+                        {
+                            file << index << "\n";
+                        }
+
+                        file.close();
+                    }
+
+                    m_DeckMessage = "Deck saved!";
+                }
+                else
+                {
+                    m_DeckMessage = "30 cards required!";
+                }
+            }
+
+            // Scroll when selection leaves the visible grid
+            int row = m_SelectedDeckCard / 5;
+
+            if (row < m_DeckScrollRow)
+                m_DeckScrollRow = row;
+
+            if (row >= m_DeckScrollRow + 3)
+                m_DeckScrollRow = row - 2;
+
+            continue;
+        }
+
+        // Handle level selection controls
+        if (m_State == State::WorldMap)
+        {
+            // Move between levels using A and D
+            if (event.key.code == sf::Keyboard::A)
+                m_SelectedLevel--;
+
+            if (event.key.code == sf::Keyboard::D)
+                m_SelectedLevel++;
+
+            // Keep the selection within the three levels
+            m_SelectedLevel = std::max(
+                0, std::min(m_SelectedLevel, 2)
+            );
+
+            // Start the selected level using Enter
+            if (event.key.code == sf::Keyboard::Enter)
+            {
+                // Prevent access to locked levels
+                if (m_SelectedLevel + 1 <= m_UnlockedLevel)
+                {
+                    // Reset the battle before starting
+                    resetBattle();
+
+                    // Set the AI difficulty based on the selected level
+                    for (int i = 0; i < m_SelectedLevel; i++)
+                    {
+                        m_AI.nextDifficulty();
+                    }
+
+                    // Enter the battle screen
+                    m_State = State::Battle;
+                }
             }
 
             continue;
@@ -624,6 +826,27 @@ void Game::update()
 
     if (m_Battle.isGameOver())
     {
+        // Unlock the next level if the player wins
+        if (m_Battle.getPlayer2().getLife() <= 0)
+        {
+            // Only unlock the next available level
+            if (m_SelectedLevel + 1 == m_UnlockedLevel &&
+                m_UnlockedLevel < 3)
+            {
+                m_UnlockedLevel++;
+
+                // Save the player's unlocked level progress
+                std::ofstream progressFile("level_progress.txt");
+
+                if (progressFile.is_open())
+                {
+                    // Write the highest unlocked level
+                    progressFile << m_UnlockedLevel;
+                    progressFile.close();
+                }
+            }
+        }
+
         return;
     }
 
@@ -899,10 +1122,190 @@ void Game::render()
     else if (m_State == State::WorldMap)
     {
         m_Window.clear(sf::Color(30, 30, 80));
+
+        // Load the level selection background
+        static sf::Texture levelTexture;
+        static bool levelLoaded =
+            levelTexture.loadFromFile("assets/level_background.png");
+
+        // Draw the background to fit the window
+        if (levelLoaded)
+        {
+            sf::Sprite background(levelTexture);
+
+            background.setScale(
+                float(m_Window.getSize().x) / levelTexture.getSize().x,
+                float(m_Window.getSize().y) / levelTexture.getSize().y
+            );
+
+            m_Window.draw(background);
+
+            // Load the level panel texture
+            static sf::Texture panelTexture;
+            static bool panelLoaded =
+                panelTexture.loadFromFile("assets/level_panel.png");
+
+            float levelWidth = m_Window.getSize().x;
+            float levelHeight = m_Window.getSize().y;
+
+            // Draw the three level panels
+            if (panelLoaded)
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    sf::Sprite panel(panelTexture);
+
+                    // Scale the panel to the screen resolution
+                    panel.setScale(
+                        levelWidth / panelTexture.getSize().x,
+                        levelHeight / panelTexture.getSize().y
+                    );
+
+                    // Space the panels evenly across the screen
+                    panel.setPosition(levelWidth * 0.30f * i, 0);
+
+                    // Darken panels that have not been unlocked
+                    if (i + 1 > m_UnlockedLevel)
+                    {
+                        panel.setColor(sf::Color(100, 100, 100));
+                    }
+
+                    m_Window.draw(panel);
+
+                    // Highlight the currently selected level
+                    if (i == m_SelectedLevel)
+                    {
+                        sf::RectangleShape highlight(
+                            sf::Vector2f(levelWidth * 0.226f,
+                                levelHeight * 0.54f)
+                        );
+
+                        highlight.setPosition(
+                            levelWidth * (0.083f + i * 0.30f),
+                            levelHeight * 0.224f
+                        );
+
+                        highlight.setFillColor(sf::Color::Transparent);
+                        highlight.setOutlineColor(sf::Color(255, 215, 100));
+                        highlight.setOutlineThickness(4.0f * getScale());
+
+                        m_Window.draw(highlight);
+                    }
+                }
+            }
+
+            // Helper function for drawing level selection text
+            auto drawLevelText = [&](std::string label, float x, float y, int size)
+                {
+                    sf::Text text;
+                    text.setFont(m_CardFont);
+                    text.setString(label);
+                    text.setCharacterSize(size * getScale());
+                    text.setStyle(sf::Text::Bold);
+                    text.setFillColor(sf::Color(255, 235, 205));
+
+                    // Centre the text around its position
+                    sf::FloatRect bounds = text.getLocalBounds();
+
+                    text.setOrigin(
+                        bounds.left + bounds.width / 2,
+                        bounds.top + bounds.height / 2
+                    );
+
+                    text.setPosition(levelWidth * x, levelHeight * y);
+                    m_Window.draw(text);
+                };
+
+            // Display level names
+            drawLevelText("LEVEL 1", 0.194f, 0.30f, 40);
+            drawLevelText("LEVEL 2", 0.494f, 0.30f, 40);
+            drawLevelText("LEVEL 3", 0.794f, 0.30f, 40);
+
+            // Display difficulty labels below the shields
+            drawLevelText("EASY", 0.194f, 0.66f, 42);
+            drawLevelText("MEDIUM", 0.494f, 0.66f, 42);
+            drawLevelText("HARD", 0.794f, 0.66f, 42);
+
+            // Display the level selection heading
+            drawLevelText("SELECT LEVEL", 0.5f, 0.12f, 60);
+
+            // Load the level selection back button
+            static sf::Texture levelBackTexture;
+            static bool levelBackLoaded =
+                levelBackTexture.loadFromFile("assets/level_back_button.png");
+
+            // Draw the back button
+            if (levelBackLoaded)
+            {
+                sf::Sprite backButton(levelBackTexture);
+
+                // Scale the button to the screen resolution
+                backButton.setScale(
+                    levelWidth / levelBackTexture.getSize().x,
+                    levelHeight / levelBackTexture.getSize().y
+                );
+
+                m_Window.draw(backButton);
+            }
+
+            // Display the back button text
+            drawLevelText("ESC - BACK", 0.187f, 0.898f, 34);
+
+            // Load the locked level icon
+            static sf::Texture lockTexture;
+            static bool lockLoaded =
+                lockTexture.loadFromFile("assets/level_lock.png");
+
+            // Display lock icons on locked levels
+            if (lockLoaded)
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    // Only draw locks on levels not yet unlocked
+                    if (i + 1 > m_UnlockedLevel)
+                    {
+                        sf::Sprite lock(lockTexture);
+
+                        // Scale the lock texture to the screen
+                        lock.setScale(
+                            levelWidth / lockTexture.getSize().x,
+                            levelHeight / lockTexture.getSize().y
+                        );
+
+                        // Position the lock on the corresponding panel
+                        lock.setPosition(
+                            levelWidth * 0.30f * i,
+                            -levelHeight * 0.18f
+                        );
+
+                        m_Window.draw(lock);
+                    }
+                }
+            }
+
+        }
+
     }
     else if (m_State == State::DeckBuilder)
     {
         m_Window.clear(sf::Color(45, 30, 20));
+
+		// Draw the deck builder background image
+        static sf::Texture deckTexture;
+        static bool deckLoaded =
+            deckTexture.loadFromFile("assets/deck_background.png");
+
+        if (deckLoaded)
+        {
+            sf::Sprite background(deckTexture);
+
+            background.setScale(
+                float(m_Window.getSize().x) / deckTexture.getSize().x,
+                float(m_Window.getSize().y) / deckTexture.getSize().y
+            );
+
+            m_Window.draw(background);
+        }
 
         sf::Text title;
         title.setFont(m_CardFont);
@@ -920,35 +1323,233 @@ void Game::render()
 
         title.setPosition(
             m_Window.getSize().x * 0.5f,
-            m_Window.getSize().y * 0.08f
+            m_Window.getSize().y * 0.10f
         );
 
         m_Window.draw(title);
+
+		// Draw the save and back buttons
+        static sf::Texture saveTexture;
+        static sf::Texture backTexture;
+
+        static bool saveLoaded =
+            saveTexture.loadFromFile("assets/deck_save_button.png");
+
+        static bool backLoaded =
+            backTexture.loadFromFile("assets/deck_back_button.png");
+
+        float width = m_Window.getSize().x;
+        float height = m_Window.getSize().y;
+
+		if (saveLoaded) // Draw the save button
+        {
+            sf::Sprite saveButton(saveTexture);
+            saveButton.setScale(
+                width / saveTexture.getSize().x,
+                height / saveTexture.getSize().y
+            );
+            m_Window.draw(saveButton);
+        }
+
+        if (backLoaded) // Draw the back button
+        {
+            sf::Sprite backButton(backTexture);
+            backButton.setScale(
+                width / backTexture.getSize().x,
+                height / backTexture.getSize().y
+            );
+            m_Window.draw(backButton);
+        }
+
+       //deck builder text
+        auto drawDeckText = [&](std::string label, float x, float y, int size)
+            {
+                sf::Text text;
+                text.setFont(m_CardFont);
+                text.setString(label);
+                text.setCharacterSize(size * getScale());
+                text.setStyle(sf::Text::Bold);
+                text.setFillColor(sf::Color(255, 235, 205));
+
+                sf::FloatRect bounds = text.getLocalBounds();
+
+                text.setOrigin(
+                    bounds.left + bounds.width / 2,
+                    bounds.top + bounds.height / 2
+                );
+
+                text.setPosition(width * x, height * y);
+                m_Window.draw(text);
+            };
+
+        drawDeckText("CARD COLLECTION", 0.35f, 0.19f, 36);
+        drawDeckText("YOUR DECK", 0.82f, 0.19f, 36);
+        // Display the current number of selected cards
+        drawDeckText(
+            std::to_string(m_CustomDeck.size()) + " / 30 CARDS",
+            0.82f, 0.25f, 30
+        );
+
+        // Display the names of the selected cards
+        for (int i = 0; i < static_cast<int>(m_CustomDeck.size()); i++)
+        {
+            // Retrieve the card from the database
+            Card card = m_CardDatabase.getCard(m_CustomDeck[i]);
+
+            // Split the deck into two columns of 15 cards
+            int column = i / 15;
+            int row = i % 15;
+
+            // Calculate the text position
+            float x = 0.75f + column * 0.14f;
+            float y = 0.30f + row * 0.028f;
+
+            // Draw the card name
+            drawDeckText(card.name, x, y, 26);
+        }
+
+        drawDeckText("ENTER - SAVE", 0.82f, 0.77f, 34);
+
+        // Display the deck save status
+        drawDeckText(m_DeckMessage, 0.82f, 0.72f, 22);
+
+        drawDeckText("ESC - BACK", 0.187f, 0.898f, 34);
+
+        // Set the card grid dimensions
+        int columns = 5;
+        int rows = 3;
+
+        // Set the card size based on screen resolution
+        float cardWidth = 145.0f * getScale();
+        float cardHeight = cardWidth * 1.4f;
+
+        // Get the number of available cards
+        int cardCount = m_CardDatabase.getCardCount();
+
+        // Display cards from the current scroll position
+        int firstCard = m_DeckScrollRow * columns;
+
+        for (int i = firstCard; i < cardCount && i < firstCard + columns * rows; i++)
+        {
+            // Calculate the card's row and column
+            int column = i % columns;
+            int row = (i / columns) - m_DeckScrollRow;
+
+            // Calculate the card's position
+            float x = width * 0.09f + column * width * 0.113f;
+            float y = height * 0.23f + row * height * 0.19f;
+
+            // Get and draw the card
+            Card card = m_CardDatabase.getCard(i);
+            card.draw(m_Window, x, y, cardWidth, cardHeight);
+
+            // Highlight the selected card
+            if (i == m_SelectedDeckCard)
+            {
+                sf::RectangleShape highlight(
+                    sf::Vector2f(cardWidth, cardHeight)
+                );
+
+                highlight.setPosition(x, y);
+                highlight.setFillColor(sf::Color::Transparent);
+                highlight.setOutlineColor(sf::Color::Yellow);
+                highlight.setOutlineThickness(4.0f * getScale());
+
+                m_Window.draw(highlight);
+            }
+        }
+
     }
     else if (m_State == State::HowToPlay)
     {
         m_Window.clear(sf::Color(45, 30, 20));
 
-        sf::Text instructions;
-        instructions.setFont(m_CardFont);
-        instructions.setCharacterSize(35 * getScale());
-        instructions.setFillColor(sf::Color(255, 235, 205));
+        // Load the tutorial background texture
+        static sf::Texture tutorialTexture;
+        static bool tutorialLoaded =
+            tutorialTexture.loadFromFile("assets/tutorial_background.png");
 
-        instructions.setString(
-            "HOW TO PLAY\n\n"
-            "Arrow Keys - Select cards\n"
-            "M - Play card / Attack\n"
+        // Draw the tutorial background
+        if (tutorialLoaded)
+        {
+            sf::Sprite background(tutorialTexture);
+
+            // Scale the background to fit the window
+            background.setScale(
+                float(m_Window.getSize().x) / tutorialTexture.getSize().x,
+                float(m_Window.getSize().y) / tutorialTexture.getSize().y
+            );
+
+            m_Window.draw(background);
+        }
+
+        // Get the tutorial screen dimensions
+        float width = m_Window.getSize().x;
+        float height = m_Window.getSize().y;
+
+        // Helper function for displaying tutorial text
+        auto drawTutorialText = [&](std::string label, float x, float y, int size)
+            {
+                sf::Text text;
+                text.setFont(m_CardFont);
+                text.setString(label);
+                text.setCharacterSize(size * getScale());
+                text.setFillColor(sf::Color(65, 35, 15));
+                // Improve readability on the parchment
+                text.setStyle(sf::Text::Bold);
+                text.setPosition(width * x, height * y);
+
+                m_Window.draw(text);
+            };
+
+        // Display the title above the horizontal divider
+        drawTutorialText("HOW TO PLAY", 0.40f, 0.075f, 50);
+
+        // Display the battle controls
+        drawTutorialText("CONTROLS", 0.16f, 0.25f, 44);
+
+        drawTutorialText(
+            "WASD / Arrows - Navigate\n"
+            "E / M / ENTER - Play or attack\n"
+            "X - Cancel attack\n"
             "I - Inspect card\n"
-            "SPACE - End turn\n\n"
-            "Reduce your opponent to 0 HP to win."
+            "SPACE - End turn\n"
+            "ESC - Surrender menu",
+            0.16f, 0.32f, 30
         );
 
-        instructions.setPosition(
-            m_Window.getSize().x * 0.25f,
-            m_Window.getSize().y * 0.25f
+        // Display the basic game rules
+        drawTutorialText("GAME RULES", 0.16f, 0.55f, 44);
+
+        drawTutorialText(
+            "Playing and attacking costs mana.\n"
+            "Attack once per card each turn.\n"
+            "Reduce the opponent to 0 HP.\n"
+            "Win to unlock the next level.",
+            0.16f, 0.62f, 28
         );
 
-        m_Window.draw(instructions);
+        // Display the example card heading
+        drawTutorialText("UNDERSTANDING CARDS", 0.55f, 0.25f, 38);
+
+        // Draw an example card using the existing artwork
+        Card exampleCard("Archer", 3, 2, 2);
+
+        exampleCard.draw(
+            m_Window,
+            width * 0.63f,
+            height * 0.33f,
+            230.0f * getScale(),
+            322.0f * getScale()
+        );
+
+        // Explain the positions of the card statistics
+        drawTutorialText("Top: Mana cost", 0.55f, 0.65f, 30);
+        drawTutorialText("Left: Attack power", 0.55f, 0.70f, 30);
+        drawTutorialText("Right: Defence", 0.55f, 0.75f, 30);
+
+        // Display the return control
+        drawTutorialText("ESC - BACK", 0.18f, 0.885f, 30);
     }
     else if (m_State == State::Battle)
     {

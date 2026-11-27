@@ -41,6 +41,17 @@ private:
 	int m_SelectedBoardCard;
     State m_State;
 	int m_SelectedMenuOption = 0; // 0: Start Game, 1: Deck Builder, 2: Exit
+    // Deck builder selection and scrolling
+    int m_SelectedDeckCard = 0;
+    int m_DeckScrollRow = 0;
+    // Tracks the selected level and unlocked progress
+    int m_SelectedLevel = 0;
+    int m_UnlockedLevel = 1;
+    // Stores the cards selected for the custom deck
+    std::vector<int> m_CustomDeck;
+    // Stores the confirmed deck and save message
+    std::vector<int> m_SavedDeck;
+    std::string m_DeckMessage;
 	bool m_ShowSurrenderMenu = false;// Flag to show the surrender menu
 	int m_SelectedSurrenderOption = 0;// 0: Yes, 1: No
     CombatState m_CombatState;
